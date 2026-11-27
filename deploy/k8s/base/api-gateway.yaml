@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: icart
+    app.kubernetes.io/component: service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway
+        app.kubernetes.io/part-of: icart
+        app.kubernetes.io/component: service
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      containers:
+      - name: app
+        image: icart/api-gateway:0.1.0
+        ports:
+        - name: http
+          containerPort: 3000
+        env:
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: JWT_SECRET
+        - name: REDIS_ADDR
+          value: redis:6379
+        - name: IDENTITY_URL
+          value: http://identity-service:3001
+        - name: CART_URL
+          value: http://cart-service:3002
+        - name: INVENTORY_URL
+          value: http://inventory-service:3003
+        - name: CATALOG_URL
+          value: http://catalog-service:3004
+        - name: ORDER_URL
+          value: http://order-service:3005
+        - name: BIND_ADDR
+          value: :3000
+        startupProbe:
+          exec:
+            command: &id001
+            - /api-gateway
+            - --healthcheck
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30
+        readinessProbe:
+          exec:
+            command: *id001
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 3000
+          periodSeconds: 20
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: icart
+    app.kubernetes.io/component: service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api-gateway
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http

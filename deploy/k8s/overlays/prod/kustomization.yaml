@@ -1,0 +1,56 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: icart-prod
+resources:
+- ../../base
+- namespace.yaml
+- ingress.yaml
+- hpa.yaml
+- pdb.yaml
+labels:
+- pairs:
+    environment: prod
+  includeSelectors: false
+replicas:
+- name: identity-service
+  count: 2
+- name: cart-service
+  count: 2
+- name: inventory-service
+  count: 2
+- name: catalog-service
+  count: 2
+- name: payment-service
+  count: 2
+- name: api-gateway
+  count: 2
+images:
+- name: icart/identity-service
+  newName: registry.example.com/icart/identity-service
+  newTag: 0.1.0
+- name: icart/cart-service
+  newName: registry.example.com/icart/cart-service
+  newTag: 0.1.0
+- name: icart/inventory-service
+  newName: registry.example.com/icart/inventory-service
+  newTag: 0.1.0
+- name: icart/catalog-service
+  newName: registry.example.com/icart/catalog-service
+  newTag: 0.1.0
+- name: icart/payment-service
+  newName: registry.example.com/icart/payment-service
+  newTag: 0.1.0
+- name: icart/api-gateway
+  newName: registry.example.com/icart/api-gateway
+  newTag: 0.1.0
+patches:
+- target:
+    kind: Deployment
+  patch: "- op: replace\n  path: /spec/template/spec/containers/0/resources\n  value:\n\
+    \    requests:\n      cpu: 200m\n      memory: 256Mi\n    limits:\n      cpu:\
+    \ '1'\n      memory: 512Mi\n"
+- target:
+    kind: Job
+  patch: "- op: replace\n  path: /spec/template/spec/containers/0/resources\n  value:\n\
+    \    requests:\n      cpu: 100m\n      memory: 128Mi\n    limits:\n      cpu:\
+    \ 500m\n      memory: 256Mi\n"
