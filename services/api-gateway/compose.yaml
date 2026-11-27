@@ -1,0 +1,37 @@
+name: icart-gateway
+
+services:
+  redis:
+    image: redis:7.4.12-bookworm
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: services/api-gateway/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?provide env file}
+      REDIS_ADDR: redis:6379
+      IDENTITY_URL: http://host.docker.internal:13001
+      CART_URL: http://host.docker.internal:13002
+      INVENTORY_URL: http://host.docker.internal:13003
+      CATALOG_URL: http://host.docker.internal:13004
+      ORDER_URL: http://host.docker.internal:13005
+    ports:
+      - "127.0.0.1:13000:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "/api-gateway", "--healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+

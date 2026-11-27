@@ -1,0 +1,31 @@
+name: icart-cart
+
+services:
+  redis:
+    image: redis:7.4.12-bookworm
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  cart-service:
+    build:
+      context: ../..
+      dockerfile: services/cart-service/Dockerfile
+    image: icart/cart-service:0.1.0
+    environment:
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?provide env file}
+    ports: ["127.0.0.1:13002:3002"]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:3002/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+

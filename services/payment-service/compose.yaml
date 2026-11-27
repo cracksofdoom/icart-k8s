@@ -1,0 +1,54 @@
+name: icart-payment
+
+services:
+  postgres:
+    image: postgres:16.16-trixie
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment_app
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:?provide env file}
+    volumes: [payment_postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment_app -d payment_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4.12-bookworm
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build:
+      context: ../..
+      dockerfile: services/payment-service/Dockerfile
+    image: icart/payment-service:0.1.0
+    command: ["--migrate"]
+    environment:
+      DATABASE_URL: postgres://payment_app:${PAYMENT_DB_PASSWORD:?provide env file}@postgres:5432/payment_db
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?provide env file}
+    depends_on:
+      postgres: {condition: service_healthy}
+  payment-service:
+    image: icart/payment-service:0.1.0
+    environment:
+      DATABASE_URL: postgres://payment_app:${PAYMENT_DB_PASSWORD:?provide env file}@postgres:5432/payment_db
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?provide env file}
+    ports: ["127.0.0.1:13006:3006"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:3006/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  payment_postgres_data:
+

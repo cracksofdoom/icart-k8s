@@ -1,0 +1,25 @@
+[package]
+name = "cart-service"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+
+[workspace]
+members = ["crates/cart-service-domain"]
+
+[dependencies]
+cart-service-domain = { path = "crates/cart-service-domain" }
+rust-common = { path = "../../libs/rust-common" }
+anyhow = "=1.0.100"
+axum = "=0.8.9"
+deadpool-redis = "=0.23.1"
+redis = { version = "=1.8.3", features = ["script"] }
+jsonwebtoken = "=9.3.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "signal", "net"] }
+tower-http = { version = "=0.6.6", features = ["limit", "timeout", "trace"] }
+tracing = "=0.1.41"
+tracing-subscriber = { version = "=0.3.20", features = ["env-filter", "json"] }
+uuid = { version = "=1.18.1", features = ["serde", "v4"] }
+validator = { version = "=0.20.0", features = ["derive"] }
+
