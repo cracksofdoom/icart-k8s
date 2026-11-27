@@ -15,7 +15,12 @@ pub struct PaymentRow {
 
 impl From<PaymentRow> for PaymentView {
     fn from(row: PaymentRow) -> Self {
-        Self { id: row.id, order_id: row.order_id, amount_minor: row.amount_minor, currency: row.currency, status: row.status }
+        Self {
+            id: row.id,
+            order_id: row.order_id,
+            amount_minor: row.amount_minor,
+            currency: row.currency,
+            status: row.status,
+        }
     }
 }
-

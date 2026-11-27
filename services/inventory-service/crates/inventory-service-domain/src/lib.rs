@@ -47,4 +47,3 @@ mod tests {
         assert_eq!(available(2, 3), None);
     }
 }
-

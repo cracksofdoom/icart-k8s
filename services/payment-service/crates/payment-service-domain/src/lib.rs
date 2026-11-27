@@ -23,5 +23,8 @@ pub struct PaymentView {
 }
 
 #[derive(Debug, Serialize)]
-pub struct RefundView { pub id: Uuid, pub payment_id: Uuid, pub status: String }
-
+pub struct RefundView {
+    pub id: Uuid,
+    pub payment_id: Uuid,
+    pub status: String,
+}

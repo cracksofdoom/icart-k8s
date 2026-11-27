@@ -39,4 +39,3 @@ pub async fn up(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     "#).execute(pool).await?;
     Ok(())
 }
-
