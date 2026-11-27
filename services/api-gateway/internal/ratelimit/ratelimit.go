@@ -36,7 +36,7 @@ func Middleware(rdb *redis.Client, logger *slog.Logger) func(http.Handler) http.
 			}
 			capacity := 60
 			if r.URL.Path == "/api/v1/auth/signin" || r.URL.Path == "/api/v1/auth/signup" {
-				capacity = 10
+				capacity = 30
 			}
 			result, err := bucket.Run(r.Context(), rdb, []string{"gateway:ratelimit:" + host}, float64(time.Now().UnixNano())/1e9, capacity, float64(capacity)/60).Int()
 			if err != nil {

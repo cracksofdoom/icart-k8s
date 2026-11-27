@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
+	"icart/common/events"
 )
 
 type Service struct {
@@ -58,7 +59,18 @@ func (service Service) Create(ctx context.Context, input WriteRequest) (Product,
 		return Product{}, err
 	}
 	p := Product{ID: id, CategoryID: input.CategoryID, Name: strings.TrimSpace(input.Name), Description: input.Description, PriceMinor: input.PriceMinor, Currency: strings.ToUpper(input.Currency)}
-	return p, service.Repo.Create(ctx, p)
+	tx, err := service.Repo.DB.Begin(ctx)
+	if err != nil {
+		return Product{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := service.Repo.Create(ctx, tx, p); err != nil {
+		return Product{}, err
+	}
+	if err := events.WriteOutbox(ctx, tx, "catalog-service", p.ID, p.ID, "catalog.product.created.v1", map[string]any{"product_id": p.ID, "name": p.Name, "price_minor": p.PriceMinor, "currency": p.Currency}); err != nil {
+		return Product{}, err
+	}
+	return p, tx.Commit(ctx)
 }
 
 func (service Service) Update(ctx context.Context, id uuid.UUID, input WriteRequest) (Product, error) {
@@ -69,7 +81,18 @@ func (service Service) Update(ctx context.Context, id uuid.UUID, input WriteRequ
 		return Product{}, err
 	}
 	p := Product{ID: id, CategoryID: input.CategoryID, Name: strings.TrimSpace(input.Name), Description: input.Description, PriceMinor: input.PriceMinor, Currency: strings.ToUpper(input.Currency)}
-	if err := service.Repo.Update(ctx, p); err != nil {
+	tx, err := service.Repo.DB.Begin(ctx)
+	if err != nil {
+		return Product{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := service.Repo.Update(ctx, tx, p); err != nil {
+		return Product{}, err
+	}
+	if err := events.WriteOutbox(ctx, tx, "catalog-service", p.ID, p.ID, "catalog.product.updated.v1", map[string]any{"product_id": p.ID, "name": p.Name, "price_minor": p.PriceMinor, "currency": p.Currency}); err != nil {
+		return Product{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return Product{}, err
 	}
 	if err := service.Cache.Del(ctx, "catalog:product:"+id.String()).Err(); err != nil {

@@ -150,6 +150,7 @@ services:
     environment:
       DATABASE_URL: postgres://catalog_app:${CATALOG_DB_PASSWORD:?run make setup first}@postgres:5432/catalog_db
       REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: kafka:29092
       JWT_SECRET: ${JWT_SECRET:?run make setup first}
     depends_on:
       postgres: {condition: service_healthy}
@@ -161,6 +162,7 @@ services:
     environment:
       DATABASE_URL: postgres://catalog_app:${CATALOG_DB_PASSWORD:?run make setup first}@postgres:5432/catalog_db
       REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: kafka:29092
       JWT_SECRET: ${JWT_SECRET:?run make setup first}
       BIND_ADDR: :3004
     depends_on:
@@ -265,6 +267,84 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     networks: [platform]
+
+  order-migrate:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    image: icart/order-service:0.1.0
+    command: ["--migrate"]
+    environment:
+      DATABASE_URL: postgres://order_app:${ORDER_DB_PASSWORD:?run make setup first}@postgres:5432/order_db
+      JWT_SECRET: ${JWT_SECRET:?run make setup first}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?run make setup first}
+      INVENTORY_URL: http://inventory-service:3003
+      PAYMENT_URL: http://payment-service:3006
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+    networks: [platform]
+
+  order-service:
+    image: icart/order-service:0.1.0
+    environment:
+      DATABASE_URL: postgres://order_app:${ORDER_DB_PASSWORD:?run make setup first}@postgres:5432/order_db
+      JWT_SECRET: ${JWT_SECRET:?run make setup first}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?run make setup first}
+      INVENTORY_URL: http://inventory-service:3003
+      PAYMENT_URL: http://payment-service:3006
+      KAFKA_BROKERS: kafka:29092
+      BIND_ADDR: :3005
+    ports:
+      - "127.0.0.1:13005:3005"
+    depends_on:
+      order-migrate: {condition: service_completed_successfully}
+      inventory-service: {condition: service_healthy}
+      payment-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/app/order-service", "--healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [platform]
+
+  notification-migrate:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    image: icart/notification-service:0.1.0
+    command: ["--migrate"]
+    environment:
+      DATABASE_URL: postgres://notification_app:${NOTIFICATION_DB_PASSWORD:?run make setup first}@postgres:5432/notification_db
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+    networks: [platform]
+
+  notification-service:
+    image: icart/notification-service:0.1.0
+    environment:
+      DATABASE_URL: postgres://notification_app:${NOTIFICATION_DB_PASSWORD:?run make setup first}@postgres:5432/notification_db
+      KAFKA_BROKERS: kafka:29092
+      BIND_ADDR: :3007
+    depends_on:
+      notification-migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/app/notification-service", "--healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [platform]
+
 
 
 

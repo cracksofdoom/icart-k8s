@@ -18,6 +18,7 @@ import (
 	"icart/catalog-service/internal/config"
 	"icart/catalog-service/internal/health"
 	"icart/catalog-service/internal/product"
+	"icart/common/events"
 )
 
 func main() {
@@ -65,6 +66,13 @@ func main() {
 		}
 		return
 	}
+	bus, err := events.NewKafkaBus(cfg.KafkaBrokers)
+	if err != nil {
+		logger.Error("kafka client failed", "error", err)
+		os.Exit(1)
+	}
+	defer bus.Close()
+	go events.RunRelay(ctx, pool, bus, logger)
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, PoolSize: 10, DialTimeout: 2 * time.Second, ReadTimeout: 2 * time.Second, WriteTimeout: 2 * time.Second})
 	defer rdb.Close()
 	r := chi.NewRouter()

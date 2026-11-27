@@ -1,10 +1,13 @@
 FROM golang:1.26.0-bookworm AS builder
 WORKDIR /app
-COPY libs/go-common libs/go-common
-COPY services/catalog-service services/catalog-service
+COPY libs/go-common/go.mod libs/go-common/go.mod
+COPY services/catalog-service/go.mod services/catalog-service/go.mod
+COPY services/catalog-service/go.sum services/catalog-service/go.sum
 WORKDIR /app/services/catalog-service
-RUN GOWORK=off go mod download
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags='-s -w' -o /out/catalog-service ./cmd/server
+COPY services/catalog-service/vendor /app/services/catalog-service/vendor
+COPY libs/go-common /app/libs/go-common
+COPY services/catalog-service /app/services/catalog-service
+RUN CGO_ENABLED=0 GOOS=linux GOWORK=off go build -mod=vendor -trimpath -ldflags='-s -w' -o /out/catalog-service ./cmd/server
 
 FROM scratch
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/

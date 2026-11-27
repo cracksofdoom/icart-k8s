@@ -20,6 +20,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
   migrate:
     build:
       context: ../..
@@ -29,6 +42,7 @@ services:
     environment:
       DATABASE_URL: postgres://catalog_app:${CATALOG_DB_PASSWORD:?provide env file}@postgres:5432/catalog_db
       REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: kafka:29092
       JWT_SECRET: ${JWT_SECRET:?provide env file}
     depends_on:
       postgres: {condition: service_healthy}
@@ -37,6 +51,7 @@ services:
     environment:
       DATABASE_URL: postgres://catalog_app:${CATALOG_DB_PASSWORD:?provide env file}@postgres:5432/catalog_db
       REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: kafka:29092
       JWT_SECRET: ${JWT_SECRET:?provide env file}
     ports: ["127.0.0.1:13004:3004"]
     depends_on:

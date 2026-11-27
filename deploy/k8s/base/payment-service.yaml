@@ -24,8 +24,13 @@ spec:
         app.kubernetes.io/part-of: icart
         app.kubernetes.io/component: service
     spec:
+      serviceAccountName: payment-service
       automountServiceAccountToken: false
       enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
       volumes:
       - name: tmp
         emptyDir: {}
@@ -124,6 +129,7 @@ spec:
         app.kubernetes.io/part-of: icart
         app.kubernetes.io/component: migration
     spec:
+      serviceAccountName: payment-service
       automountServiceAccountToken: false
       enableServiceLinks: false
       volumes:

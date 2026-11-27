@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -38,12 +39,12 @@ func (repo Repository) List(ctx context.Context, cursor uuid.UUID, category uuid
 	return items, rows.Err()
 }
 
-func (repo Repository) Create(ctx context.Context, p Product) error {
-	_, err := repo.DB.Exec(ctx, "INSERT INTO products(id,category_id,name,description,price_minor,currency) VALUES($1,$2,$3,$4,$5,$6)", p.ID, p.CategoryID, p.Name, p.Description, p.PriceMinor, p.Currency)
+func (repo Repository) Create(ctx context.Context, tx pgx.Tx, p Product) error {
+	_, err := tx.Exec(ctx, "INSERT INTO products(id,category_id,name,description,price_minor,currency) VALUES($1,$2,$3,$4,$5,$6)", p.ID, p.CategoryID, p.Name, p.Description, p.PriceMinor, p.Currency)
 	return err
 }
 
-func (repo Repository) Update(ctx context.Context, p Product) error {
-	_, err := repo.DB.Exec(ctx, "UPDATE products SET category_id=$2,name=$3,description=$4,price_minor=$5,currency=$6,updated_at=now() WHERE id=$1", p.ID, p.CategoryID, p.Name, p.Description, p.PriceMinor, p.Currency)
+func (repo Repository) Update(ctx context.Context, tx pgx.Tx, p Product) error {
+	_, err := tx.Exec(ctx, "UPDATE products SET category_id=$2,name=$3,description=$4,price_minor=$5,currency=$6,updated_at=now() WHERE id=$1", p.ID, p.CategoryID, p.Name, p.Description, p.PriceMinor, p.Currency)
 	return err
 }

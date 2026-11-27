@@ -1,36 +1,40 @@
-# iCart e-commerce platform
+# iCart microservices
 
-This repository is being built in the 15 phases in [ECOMMERCE MICROSERVICES PROMPT.md](ECOMMERCE%20MICROSERVICES%20PROMPT.md). Phase 1 provides the local infrastructure: PostgreSQL, Redis and Kafka. Service code, event contracts, observability and deployment manifests arrive in their listed phases.
+Eight services run behind the API gateway: identity, catalog, cart, inventory, order, payment, notification, and the gateway itself. PostgreSQL holds service data, Redis holds carts and cache entries, and Kafka carries domain events. See [the architecture prompt](ECOMMERCE%20MICROSERVICES%20PROMPT.md) for the intended full platform scope.
 
-## Start local infrastructure
+## Local development
 
-Requires Docker with Compose v2, Make, and Python 3. On macOS or Linux:
+Requires Docker Compose v2, Make, and Python 3. Run:
 
 ```sh
 make setup
 make up
 make ps
+make seed
+make test-e2e
 ```
 
-`make setup` generates unique local passwords in `.env` and keeps an existing `.env` intact. `make up` starts the three containers and waits for their health checks. All ports bind to localhost. To inspect them:
+`make setup` creates a private `.env` with local credentials. `make up` builds the services, starts migrations, waits for health checks, and creates Kafka topics. The gateway listens at `http://localhost:3000`. `make seed` creates a local admin and sample products, then stores its credentials in gitignored `.seed.local.json`; `make test-e2e` exercises confirmed and cancelled checkout through the gateway. `make down` preserves data; `make clean` removes local volumes and data.
+
+Use `make logs s=order-service`, `make psql s=order`, and `make redis-cli` for inspection. `make topics` safely creates missing Kafka topics. `make build`, `make test`, and `make lint` check the local service code.
+
+## Kubernetes
+
+`deploy/k8s/base` contains application resources; `deploy/k8s/infra` contains local PostgreSQL, Redis, and Kafka. The dev overlay includes local infrastructure. The prod overlay expects managed equivalents exposed with the DNS names `postgres`, `redis`, and `kafka`, plus a real image registry in its image transforms. Update those values before deploying production.
+
+Run `make k8s-validate` or `make k8s-validate K8S_ENV=prod` without a cluster. For a local kind cluster, install kind and run:
 
 ```sh
-make psql s=identity
-make redis-cli
-make logs s=kafka
+make k8s-dev-up
+make k8s-secret-apply
+make images
+make k8s-load-images
+make k8s-apply
+make k8s-status
 ```
 
-Inside Compose, use `postgres:5432`, `redis:6379` and `kafka:29092`. On the host, use `localhost` and the ports in `.env`. Postgres creates one database and login per persistent service: `identity_db`/`identity_app`, `inventory_db`/`inventory_app`, `payment_db`/`payment_app`, `catalog_db`/`catalog_app`, `order_db`/`order_app`, and `notification_db`/`notification_app`. Cart uses Redis; the gateway has no database. Database passwords are in the local `.env`. The Postgres initialization script runs only when its volume is empty; after changing generated credentials, reset local data with `make clean` and `make up`.
+The root Makefile also provides context, diff, pod, service, event, HPA, PDB, job, log, describe, rollout, restart, scale, port forward, secret, and delete targets. Set `K8S_CONTEXT`, `K8S_ENV`, `K8S_NAMESPACE`, and `K8S_SERVICE` as needed. Kubernetes operations target the named context explicitly. The deployment manifests have not been tested against a live cluster in this workspace.
 
-`make down` stops containers and preserves data. `make clean` removes all three named volumes and their data.
+## Current limits
 
-## Pinned local images
-
-| Component | Image |
-| --- | --- |
-| PostgreSQL | `postgres:16.16-trixie` |
-| Redis | `redis:7.4.12-bookworm` |
-| Apache Kafka | `apache/kafka:3.9.1` |
-
-Kafka runs as one combined broker and controller in KRaft mode. Topic auto creation is disabled; phase 3 adds explicit topic creation. This Compose stack is for local development, not production. The full service stack, multi-architecture images, Kubernetes overlays, and CI are covered in later phases.
-
+The order replica consumes catalog product events, while the local seed also pushes product snapshots through an internal endpoint to make a fresh checkout deterministic. The catalog and order services relay transactional outboxes. Inventory and payment write outbox events but do not yet relay them to Kafka. Notifications use a logging stub provider and a dead letter topic. The production overlay needs managed service configuration, network policies, and an image registry before production deployment.

@@ -24,8 +24,13 @@ spec:
         app.kubernetes.io/part-of: icart
         app.kubernetes.io/component: service
     spec:
+      serviceAccountName: cart-service
       automountServiceAccountToken: false
       enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
       volumes:
       - name: tmp
         emptyDir: {}

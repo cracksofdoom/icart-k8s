@@ -24,8 +24,13 @@ spec:
         app.kubernetes.io/part-of: icart
         app.kubernetes.io/component: service
     spec:
+      serviceAccountName: catalog-service
       automountServiceAccountToken: false
       enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
       volumes:
       - name: tmp
         emptyDir: {}
@@ -45,6 +50,8 @@ spec:
           value: postgres://catalog_app:$(CATALOG_DB_PASSWORD)@postgres:5432/catalog_db
         - name: REDIS_ADDR
           value: redis:6379
+        - name: KAFKA_BROKERS
+          value: kafka:29092
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
@@ -126,6 +133,7 @@ spec:
         app.kubernetes.io/part-of: icart
         app.kubernetes.io/component: migration
     spec:
+      serviceAccountName: catalog-service
       automountServiceAccountToken: false
       enableServiceLinks: false
       volumes:
@@ -169,6 +177,8 @@ spec:
           value: postgres://catalog_app:$(CATALOG_DB_PASSWORD)@postgres:5432/catalog_db
         - name: REDIS_ADDR
           value: redis:6379
+        - name: KAFKA_BROKERS
+          value: kafka:29092
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:

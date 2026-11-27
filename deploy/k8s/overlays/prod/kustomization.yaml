@@ -20,6 +20,10 @@ replicas:
   count: 2
 - name: catalog-service
   count: 2
+- name: order-service
+  count: 2
+- name: notification-service
+  count: 2
 - name: payment-service
   count: 2
 - name: api-gateway
@@ -36,6 +40,12 @@ images:
   newTag: 0.1.0
 - name: icart/catalog-service
   newName: registry.example.com/icart/catalog-service
+  newTag: 0.1.0
+- name: icart/order-service
+  newName: registry.example.com/icart/order-service
+  newTag: 0.1.0
+- name: icart/notification-service
+  newName: registry.example.com/icart/notification-service
   newTag: 0.1.0
 - name: icart/payment-service
   newName: registry.example.com/icart/payment-service

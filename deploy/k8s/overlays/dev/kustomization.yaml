@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: icart
 resources:
   - ../../base
+  - ../../infra
 labels:
   - pairs:
       environment: dev

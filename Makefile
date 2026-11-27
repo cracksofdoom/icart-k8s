@@ -3,7 +3,7 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 K8S_CONTEXT ?= kind-icart
-K8S_NAMESPACE ?= icart
+K8S_NAMESPACE ?= $(if $(filter prod,$(K8S_ENV)),icart-prod,icart)
 K8S_ENV ?= dev
 K8S_SERVICE ?= $(s)
 K8S_REPLICAS ?= 2
@@ -12,7 +12,7 @@ K8S_TIMEOUT ?= 180s
 K8S_OVERLAY = deploy/k8s/overlays/$(K8S_ENV)
 
 .PHONY: help setup up down logs ps build build-svc test test-e2e lint fmt migrate-up migrate-down migrate-new topics seed psql redis-cli images clean \
- k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-validate k8s-diff k8s-apply k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-secret-check k8s-secret-apply k8s-load-images
+ k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-validate k8s-diff k8s-apply k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-rollout-all k8s-undo k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-job-logs k8s-top k8s-secret-check k8s-secret-apply k8s-load-images
 
 help:
 	@echo 'Local: setup up down logs s=<name> ps psql s=<name> redis-cli clean'
@@ -22,6 +22,7 @@ help:
 	@echo '  k8s-context / k8s-cluster-info / k8s-validate / k8s-diff / k8s-apply'
 	@echo '  k8s-status / k8s-pods / k8s-services / k8s-events / k8s-hpa / k8s-pdb / k8s-jobs'
 	@echo '  k8s-logs / k8s-describe / k8s-rollout / k8s-restart / k8s-scale / k8s-port-forward'
+	@echo '  k8s-rollout-all / k8s-undo / k8s-job-logs / k8s-top'
 	@echo '  k8s-secret-check / k8s-delete'
 	@echo '  Service commands use K8S_SERVICE=<name>; k8s-scale uses K8S_REPLICAS=<n>.'
 
@@ -33,6 +34,7 @@ setup:
 
 up: setup
 	@docker compose up --build -d --wait
+	@$(MAKE) topics
 
 down:
 	@docker compose down
@@ -67,19 +69,30 @@ lint:
 	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings); elif test -f "$$dir/go.mod"; then (cd "$$dir" && go vet ./...); fi; done
 
 fmt:
-	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all); elif test -f "$$dir/go.mod"; then find "$$dir" -name '*.go' -type f -exec gofmt -w {} +; fi; done
+	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all); elif test -f "$$dir/go.mod"; then find "$$dir" -path '*/vendor' -prune -o -name '*.go' -type f -exec gofmt -w {} +; fi; done
 
 migrate-up:
-	@case '$(s)' in identity-service) ;; *) echo 'Migrations are not implemented for $(s)' >&2; exit 2;; esac
-	@set -a; . ./.env; set +a; cd services/identity-service; DATABASE_URL="postgres://identity_app:$${IDENTITY_DB_PASSWORD}@127.0.0.1:$${POSTGRES_PORT}/identity_db" cargo run --locked -- --migrate
+	@case '$(s)' in identity|identity-service) job=identity-migrate;; inventory|inventory-service) job=inventory-migrate;; catalog|catalog-service) job=catalog-migrate;; order|order-service) job=order-migrate;; payment|payment-service) job=payment-migrate;; notification|notification-service) job=notification-migrate;; *) echo 'Set s=identity|inventory|catalog|order|payment|notification' >&2; exit 2;; esac; docker compose run --rm "$$job"
 
 migrate-down:
 	@echo 'Migrations are forward-only. For disposable local data use make clean.' >&2
 	@exit 2
 
-test-e2e migrate-new topics seed images:
+test-e2e: up seed
+	@python3 scripts/test-e2e.py
+
+seed:
+	@python3 scripts/seed.py
+
+topics:
+	@sh scripts/create-topics.sh
+
+migrate-new:
 	@echo 'This target requires a later bootstrap phase.' >&2
 	@exit 2
+
+images:
+	@docker compose build
 
 k8s-check:
 	@command -v kubectl >/dev/null || { echo 'kubectl is required' >&2; exit 1; }
@@ -110,13 +123,30 @@ k8s-diff: k8s-check k8s-validate
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' diff -k '$(K8S_OVERLAY)' || status=$$?; test "$${status:-0}" -le 1
 
 k8s-apply: k8s-check k8s-validate
+	@kubectl --context '$(K8S_CONTEXT)' create namespace '$(K8S_NAMESPACE)' --dry-run=client -o yaml | kubectl --context '$(K8S_CONTEXT)' apply -f -
+	@$(MAKE) k8s-secret-check K8S_CONTEXT='$(K8S_CONTEXT)' K8S_NAMESPACE='$(K8S_NAMESPACE)'
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' apply -k '$(K8S_OVERLAY)'
+	@for job in identity inventory catalog order payment notification; do kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' wait --for=condition=complete job/$$job-migrate --timeout='$(K8S_TIMEOUT)' || exit 1; done
 
 k8s-delete: k8s-check k8s-validate
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' delete -k '$(K8S_OVERLAY)'
 
 k8s-status: k8s-check
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' get deployments,pods,services
+
+k8s-rollout-all: k8s-check
+	@for service in identity-service cart-service inventory-service catalog-service order-service payment-service notification-service api-gateway; do kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' rollout status deployment/$$service --timeout='$(K8S_TIMEOUT)' || exit 1; done
+
+k8s-undo: k8s-check
+	@case '$(K8S_SERVICE)' in identity-service|cart-service|inventory-service|payment-service|api-gateway|catalog-service|order-service|notification-service) ;; *) echo 'Set K8S_SERVICE to a platform service name' >&2; exit 2;; esac
+	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' rollout undo deployment/'$(K8S_SERVICE)'
+
+k8s-top: k8s-check
+	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' top pods
+
+k8s-job-logs: k8s-check
+	@case '$(K8S_SERVICE)' in identity|inventory|catalog|order|payment|notification) ;; *) echo 'Set K8S_SERVICE to a migrating service prefix' >&2; exit 2;; esac
+	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' logs job/'$(K8S_SERVICE)-migrate' --tail='$(K8S_TAIL)'
 
 k8s-pods k8s-services k8s-events k8s-hpa k8s-pdb k8s-jobs: k8s-check
 	@case '$@' in k8s-pods) resource=pods;; k8s-services) resource=services;; k8s-events) resource=events;; k8s-hpa) resource=hpa;; k8s-pdb) resource=pdb;; k8s-jobs) resource=jobs;; esac; kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' get "$$resource" -o wide
@@ -138,5 +168,5 @@ k8s-secret-apply: k8s-check
 	@sh deploy/k8s/scripts/create-secrets.sh
 
 k8s-load-images:
-	@for img in identity cart inventory catalog payment; do kind load docker-image icart/$$img-service:0.1.0 --name icart; done
+	@for img in identity cart inventory catalog payment order notification; do kind load docker-image icart/$$img-service:0.1.0 --name icart; done
 	@kind load docker-image icart/api-gateway:0.1.0 --name icart
