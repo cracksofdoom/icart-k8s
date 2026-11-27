@@ -12,7 +12,7 @@ K8S_TIMEOUT ?= 180s
 K8S_OVERLAY = deploy/k8s/overlays/$(K8S_ENV)
 
 .PHONY: help setup up down logs ps build build-svc test test-e2e lint fmt migrate-up migrate-down migrate-new topics seed psql redis-cli images clean \
- k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-validate k8s-diff k8s-apply k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-secret-check
+ k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-validate k8s-diff k8s-apply k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-secret-check k8s-secret-apply k8s-load-images
 
 help:
 	@echo 'Local: setup up down logs s=<name> ps psql s=<name> redis-cli clean'
@@ -134,3 +134,9 @@ k8s-logs k8s-describe k8s-rollout k8s-restart k8s-scale k8s-port-forward: k8s-ch
 
 k8s-secret-check: k8s-check
 	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' get secret icart-service-secrets -o name
+k8s-secret-apply: k8s-check
+	@sh deploy/k8s/scripts/create-secrets.sh
+
+k8s-load-images:
+	@for img in identity cart inventory catalog payment; do kind load docker-image icart/$$img-service:0.1.0 --name icart; done
+	@kind load docker-image icart/api-gateway:0.1.0 --name icart
