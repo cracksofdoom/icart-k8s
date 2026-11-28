@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache: true
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt
+      - name: Select Rust toolchain
+        run: rustup default 1.99.1
+      - name: Lint
+        run: make lint
+      - name: Test
+        run: make test
+
+  integration:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build and start stack
+        run: make up
+      - name: Seed through Kafka and test checkout
+        run: |
+          make seed
+          python3 scripts/test-e2e.py
+          make test-contracts
+      - name: Scan images with Trivy
+        run: |
+          for image in identity-service cart-service inventory-service catalog-service order-service payment-service notification-service api-gateway outbox-relay; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image --exit-code 0 --severity HIGH,CRITICAL "icart/$image:0.1.0"
+          done
+      - name: Container status and logs on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail=200
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
