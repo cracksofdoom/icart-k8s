@@ -17,6 +17,9 @@ jobs:
         with:
           go-version-file: go.work
           cache: true
+          cache-dependency-path: |
+            libs/go-common/go.sum
+            services/*/go.sum
       - name: Install Rust toolchain
         run: rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt
       - name: Select Rust toolchain
@@ -32,8 +35,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Build and start stack
-        run: make up
+      - name: Start dependencies and create Kafka topics
+        run: |
+          make setup
+          docker compose up -d --wait postgres redis kafka
+          make topics
+      - name: Build and start services
+        run: docker compose up --build -d --wait
       - name: Seed through Kafka and test checkout
         run: |
           make seed

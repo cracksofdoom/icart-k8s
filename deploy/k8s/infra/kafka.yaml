@@ -84,25 +84,23 @@ spec:
         - name: CLUSTER_ID
           value: MkU3OEVBNTcwNTJENDM2Qk
         startupProbe:
-          exec: &id001
-            command:
-            - sh
-            - -c
-            - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092
-              >/dev/null 2>&1
+          tcpSocket:
+            port: internal
           periodSeconds: 10
-          timeoutSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 30
         readinessProbe:
-          exec: *id001
+          tcpSocket:
+            port: internal
           periodSeconds: 10
-          timeoutSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 3
         livenessProbe:
-          exec: *id001
-          periodSeconds: 30
-          timeoutSeconds: 10
-          failureThreshold: 5
+          tcpSocket:
+            port: internal
+          periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 6
         resources:
           requests:
             cpu: 200m
