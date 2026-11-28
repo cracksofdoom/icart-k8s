@@ -10,4 +10,7 @@ data:
   CATALOG_SERVICE_BIND_ADDR: ":3004"
   ORDER_SERVICE_BIND_ADDR: ":3005"
   PAYMENT_SERVICE_BIND_ADDR: "0.0.0.0:3006"
+  MARZPAY_BASE_URL: "https://wallet.wearemarz.com/api/v1"
   NOTIFICATION_SERVICE_BIND_ADDR: ":3007"
+  SMS_API_URL: "https://www.egosms.co/api/v1/json/"
+  SMTP_PORT: "587"

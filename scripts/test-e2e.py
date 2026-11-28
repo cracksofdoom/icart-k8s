@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise confirmed checkout and declined payment compensation through the gateway."""
+"""Exercise a real MarzPay checkout through the gateway."""
 
 import json
 import os
@@ -24,7 +24,7 @@ def call(path: str, method: str = "GET", data: dict | None = None, headers: dict
 
 
 def wait_order(order_id: str, token: str, expected: str) -> dict:
-    deadline = time.monotonic() + 45
+    deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
         order = call("/api/v1/orders/" + order_id, headers={"Authorization": "Bearer " + token})
         if order["state"] in ("CONFIRMED", "CANCELLED", "FAILED"):
@@ -35,15 +35,18 @@ def wait_order(order_id: str, token: str, expected: str) -> dict:
 
 
 def main() -> None:
+    phone = os.environ.get("ICART_TEST_PHONE")
+    email = os.environ.get("ICART_TEST_EMAIL")
+    if not phone or not email:
+        raise SystemExit("ICART_TEST_PHONE and ICART_TEST_EMAIL are required for a real payment test")
     seed = json.loads(SEED_FILE.read_text())
     admin_token = call("/api/v1/auth/signin", "POST", {"email": seed["admin_email"], "password": seed["admin_password"]})["access_token"]
-    email = f"checkout-{secrets.token_hex(8)}@example.com"
     password = secrets.token_urlsafe(24)
     call("/api/v1/auth/signup", "POST", {"email": email, "password": password})
     token = call("/api/v1/auth/signin", "POST", {"email": email, "password": password})["access_token"]
-    for product_id, expected in zip(seed["products"], ("CONFIRMED", "CANCELLED")):
+    for product_id, expected in [(seed["products"][0], "CONFIRMED")]:
         stock_before = call("/api/v1/inventory/stock/" + product_id, headers={"Authorization": "Bearer " + admin_token})
-        order = call("/api/v1/orders", "POST", {"items": [{"product_id": product_id, "quantity": 1}]}, {"Authorization": "Bearer " + token, "Idempotency-Key": "checkout-" + secrets.token_hex(12)})
+        order = call("/api/v1/orders", "POST", {"items": [{"product_id": product_id, "quantity": 1}], "phone": phone, "email": email}, {"Authorization": "Bearer " + token, "Idempotency-Key": "checkout-" + secrets.token_hex(12)})
         wait_order(order["id"], token, expected)
         stock_after = call("/api/v1/inventory/stock/" + product_id, headers={"Authorization": "Bearer " + admin_token})
         if expected == "CONFIRMED":

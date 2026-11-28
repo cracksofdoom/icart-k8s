@@ -10,6 +10,8 @@ type CreateItem struct {
 }
 type CreateRequest struct {
 	Items []CreateItem `json:"items"`
+	Phone string       `json:"phone"`
+	Email string       `json:"email"`
 }
 type Item struct {
 	ProductID  uuid.UUID `json:"product_id"`
@@ -24,4 +26,6 @@ type View struct {
 	TotalMinor int64     `json:"total_minor"`
 	Currency   string    `json:"currency"`
 	Items      []Item    `json:"items"`
+	Phone      string    `json:"phone"`
+	Email      string    `json:"email"`
 }

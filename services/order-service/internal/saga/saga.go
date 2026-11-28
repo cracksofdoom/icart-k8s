@@ -25,6 +25,8 @@ type work struct {
 	TotalMinor int64
 	Currency   string
 	PaymentID  uuid.UUID
+	Phone      string
+	Email      string
 }
 type client struct {
 	http                            *http.Client
@@ -60,7 +62,7 @@ func claim(ctx context.Context, pool *pgxpool.Pool) (work, error) {
 	var job work
 	err := pool.QueryRow(ctx, `UPDATE orders SET processing_until=now()+interval '30 seconds'
         WHERE id=(SELECT id FROM orders WHERE state IN ('PENDING','STOCK_RESERVED','PAID') AND (processing_until IS NULL OR processing_until<now()) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
-        RETURNING id,state,total_minor,currency,COALESCE(payment_id,'00000000-0000-0000-0000-000000000000'::uuid)`).Scan(&job.ID, &job.State, &job.TotalMinor, &job.Currency, &job.PaymentID)
+        RETURNING id,state,total_minor,currency,COALESCE(payment_id,'00000000-0000-0000-0000-000000000000'::uuid),COALESCE(phone,''),COALESCE(email,'')`).Scan(&job.ID, &job.State, &job.TotalMinor, &job.Currency, &job.PaymentID, &job.Phone, &job.Email)
 	return job, err
 }
 
@@ -86,7 +88,11 @@ func transition(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID, from, to 
 		return err
 	}
 	eventType := "order.order." + strings.ToLower(to) + ".v1"
-	if err := outbox.Write(ctx, tx, id, eventType, map[string]any{"order_id": id, "state": to}); err != nil {
+	var email, phone string
+	if err := tx.QueryRow(ctx, "SELECT COALESCE(email,''),COALESCE(phone,'') FROM orders WHERE id=$1", id).Scan(&email, &phone); err != nil {
+		return err
+	}
+	if err := outbox.Write(ctx, tx, id, eventType, map[string]any{"order_id": id, "state": to, "email": email, "phone": phone}); err != nil {
 		return err
 	}
 	if err := outbox.Audit(ctx, tx, id, to); err != nil {
@@ -149,13 +155,20 @@ func (c client) process(ctx context.Context, pool *pgxpool.Pool, job work) error
 		}
 		return transition(ctx, pool, job.ID, "PENDING", "STOCK_RESERVED", uuid.Nil)
 	case "STOCK_RESERVED":
+		if job.Phone == "" || job.Currency != "UGX" || job.TotalMinor < 500 || job.TotalMinor > 10_000_000 {
+			status, err := c.call(ctx, c.inventoryURL, "/api/v1/inventory/reservations/"+job.ID.String()+"/release", "", nil, nil)
+			if err != nil || status < 200 || status >= 300 {
+				return fmt.Errorf("legacy order stock release failed: status %d: %w", status, err)
+			}
+			return transition(ctx, pool, job.ID, "STOCK_RESERVED", "CANCELLED", uuid.Nil)
+		}
 		var response struct {
 			Data struct {
 				ID     uuid.UUID `json:"id"`
 				Status string    `json:"status"`
 			} `json:"data"`
 		}
-		status, err := c.call(ctx, c.paymentURL, "/api/v1/payments/intents", "order-"+job.ID.String(), map[string]any{"order_id": job.ID, "amount_minor": job.TotalMinor, "currency": job.Currency}, &response)
+		status, err := c.call(ctx, c.paymentURL, "/api/v1/payments/intents", "order-"+job.ID.String(), map[string]any{"order_id": job.ID, "amount_minor": job.TotalMinor, "currency": job.Currency, "phone": job.Phone}, &response)
 		if err != nil {
 			return err
 		}
@@ -168,6 +181,10 @@ func (c client) process(ctx context.Context, pool *pgxpool.Pool, job work) error
 				return fmt.Errorf("stock release failed: status %d: %w", status, err)
 			}
 			return transition(ctx, pool, job.ID, "STOCK_RESERVED", "CANCELLED", uuid.Nil)
+		}
+		if response.Data.Status == "pending" {
+			postpone(ctx, pool, job.ID)
+			return nil
 		}
 		if response.Data.Status != "succeeded" || response.Data.ID == uuid.Nil {
 			return errors.New("unexpected payment response")

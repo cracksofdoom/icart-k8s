@@ -25,4 +25,13 @@ kubectl --context "$CTX" --namespace "$NS" create secret generic icart-service-s
   --from-literal=CATALOG_DB_PASSWORD="${CATALOG_DB_PASSWORD:?}" \
   --from-literal=ORDER_DB_PASSWORD="${ORDER_DB_PASSWORD:?}" \
   --from-literal=NOTIFICATION_DB_PASSWORD="${NOTIFICATION_DB_PASSWORD:?}" \
+  --from-literal=MARZPAY_API_KEY="${MARZPAY_API_KEY:-}" \
+  --from-literal=MARZPAY_API_SECRET="${MARZPAY_API_SECRET:-}" \
+  --from-literal=SMTP_HOST="${SMTP_HOST:-}" \
+  --from-literal=SMTP_USERNAME="${SMTP_USERNAME:-}" \
+  --from-literal=SMTP_PASSWORD="${SMTP_PASSWORD:-}" \
+  --from-literal=SMTP_FROM="${SMTP_FROM:-}" \
+  --from-literal=SMS_USERNAME="${SMS_USERNAME:-}" \
+  --from-literal=SMS_PASSWORD="${SMS_PASSWORD:-}" \
+  --from-literal=SMS_SENDER_ID="${SMS_SENDER_ID:-}" \
   --dry-run=client -o yaml | kubectl --context "$CTX" --namespace "$NS" apply -f -

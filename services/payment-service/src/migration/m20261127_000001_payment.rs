@@ -9,9 +9,13 @@ pub async fn up(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
             currency char(3) NOT NULL,
             status text NOT NULL CHECK (status IN ('pending','succeeded','failed')),
             provider_ref text,
+            request_ref uuid UNIQUE,
+            phone text,
             created_at timestamptz NOT NULL DEFAULT now(),
             updated_at timestamptz NOT NULL DEFAULT now()
         );
+        ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS request_ref uuid UNIQUE;
+        ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS phone text;
         CREATE TABLE IF NOT EXISTS refunds (
             id uuid PRIMARY KEY,
             payment_id uuid NOT NULL UNIQUE REFERENCES payment_intents(id),

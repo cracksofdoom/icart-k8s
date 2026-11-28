@@ -10,7 +10,7 @@ import (
 
 func ByID(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID) (View, error) {
 	var view View
-	err := pool.QueryRow(ctx, "SELECT id,user_id,state,total_minor,currency FROM orders WHERE id=$1", id).Scan(&view.ID, &view.UserID, &view.State, &view.TotalMinor, &view.Currency)
+	err := pool.QueryRow(ctx, "SELECT id,user_id,state,total_minor,currency,COALESCE(phone,''),COALESCE(email,'') FROM orders WHERE id=$1", id).Scan(&view.ID, &view.UserID, &view.State, &view.TotalMinor, &view.Currency, &view.Phone, &view.Email)
 	if err != nil {
 		return view, err
 	}
@@ -45,7 +45,7 @@ func Price(ctx context.Context, tx pgx.Tx, productID uuid.UUID) (string, int64, 
 }
 
 func Insert(ctx context.Context, tx pgx.Tx, view View, key string, hash []byte) error {
-	_, err := tx.Exec(ctx, "INSERT INTO orders(id,user_id,idempotency_key,request_hash,state,total_minor,currency) VALUES($1,$2,$3,$4,'PENDING',$5,$6)", view.ID, view.UserID, key, hash, view.TotalMinor, view.Currency)
+	_, err := tx.Exec(ctx, "INSERT INTO orders(id,user_id,idempotency_key,request_hash,state,total_minor,currency,phone,email) VALUES($1,$2,$3,$4,'PENDING',$5,$6,$7,$8)", view.ID, view.UserID, key, hash, view.TotalMinor, view.Currency, view.Phone, view.Email)
 	if err != nil {
 		return err
 	}

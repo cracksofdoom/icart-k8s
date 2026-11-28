@@ -60,6 +60,21 @@ spec:
             secretKeyRef:
               name: icart-service-secrets
               key: INTERNAL_TOKEN
+        - name: MARZPAY_BASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: MARZPAY_BASE_URL
+        - name: MARZPAY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: MARZPAY_API_KEY
+        - name: MARZPAY_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: MARZPAY_API_SECRET
         - name: BIND_ADDR
           valueFrom:
             configMapKeyRef:

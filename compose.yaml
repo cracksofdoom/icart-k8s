@@ -271,6 +271,9 @@ services:
       DATABASE_URL: postgres://payment_app:${PAYMENT_DB_PASSWORD:?run make setup first}@postgres:5432/payment_db
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?run make setup first}
       BIND_ADDR: 0.0.0.0:3006
+      MARZPAY_BASE_URL: ${MARZPAY_BASE_URL:-https://wallet.wearemarz.com/api/v1}
+      MARZPAY_API_KEY: ${MARZPAY_API_KEY:-}
+      MARZPAY_API_SECRET: ${MARZPAY_API_SECRET:-}
     depends_on:
       payment-migrate: {condition: service_completed_successfully}
     healthcheck:
@@ -361,6 +364,15 @@ services:
       DATABASE_URL: postgres://notification_app:${NOTIFICATION_DB_PASSWORD:?run make setup first}@postgres:5432/notification_db
       KAFKA_BROKERS: kafka:29092
       BIND_ADDR: :3007
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMS_API_URL: ${SMS_API_URL:-https://www.egosms.co/api/v1/json/}
+      SMS_USERNAME: ${SMS_USERNAME:-}
+      SMS_PASSWORD: ${SMS_PASSWORD:-}
+      SMS_SENDER_ID: ${SMS_SENDER_ID:-}
     depends_on:
       notification-migrate: {condition: service_completed_successfully}
       kafka: {condition: service_healthy}

@@ -5,6 +5,9 @@ pub struct Config {
     pub bind_addr: SocketAddr,
     pub database_url: String,
     pub internal_token: String,
+    pub marzpay_url: Option<String>,
+    pub marzpay_key: Option<String>,
+    pub marzpay_secret: Option<String>,
 }
 
 impl Config {
@@ -22,6 +25,9 @@ impl Config {
             bind_addr,
             database_url,
             internal_token,
+            marzpay_url: env::var("MARZPAY_BASE_URL").ok(),
+            marzpay_key: env::var("MARZPAY_API_KEY").ok(),
+            marzpay_secret: env::var("MARZPAY_API_SECRET").ok(),
         })
     }
 }

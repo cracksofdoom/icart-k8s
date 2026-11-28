@@ -42,10 +42,9 @@ jobs:
           make topics
       - name: Build and start services
         run: docker compose up --build -d --wait
-      - name: Seed through Kafka and test checkout
+      - name: Seed through Kafka and check event contracts
         run: |
           make seed
-          python3 scripts/test-e2e.py
           make test-contracts
       - name: Scan images with Trivy
         run: |

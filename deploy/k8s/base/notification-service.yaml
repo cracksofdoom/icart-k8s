@@ -57,6 +57,51 @@ spec:
           value: postgres://notification_app:$(NOTIFICATION_DB_PASSWORD)@postgres:5432/notification_db
         - name: KAFKA_BROKERS
           value: kafka:29092
+        - name: SMTP_HOST
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMTP_HOST
+        - name: SMTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: SMTP_PORT
+        - name: SMTP_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMTP_USERNAME
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMTP_PASSWORD
+        - name: SMTP_FROM
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMTP_FROM
+        - name: SMS_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: SMS_API_URL
+        - name: SMS_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMS_USERNAME
+        - name: SMS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMS_PASSWORD
+        - name: SMS_SENDER_ID
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: SMS_SENDER_ID
         - name: BIND_ADDR
           valueFrom:
             configMapKeyRef:

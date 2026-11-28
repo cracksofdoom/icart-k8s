@@ -20,11 +20,15 @@ CREATE TABLE IF NOT EXISTS orders (
     total_minor bigint NOT NULL CHECK (total_minor >= 0),
     currency char(3) NOT NULL,
     payment_id uuid,
+    phone text,
+    email text,
     processing_until timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (user_id, idempotency_key)
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS phone text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS email text;
 -- Supports order history per customer.
 CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders(user_id,created_at DESC);
 -- Supports worker leases for unfinished orders.

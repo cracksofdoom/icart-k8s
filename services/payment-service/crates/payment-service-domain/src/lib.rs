@@ -7,6 +7,7 @@ use validator::Validate;
 #[derive(Debug, Deserialize, Validate)]
 pub struct ChargeRequest {
     pub order_id: Uuid,
+    pub phone: String,
     #[validate(range(min = 1))]
     pub amount_minor: i64,
     #[validate(length(equal = 3))]

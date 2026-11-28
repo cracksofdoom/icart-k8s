@@ -62,13 +62,13 @@ func main() {
 		}
 		return
 	}
-	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-notification-v1"), kgo.ConsumeTopics("order-order-confirmed", "order-order-cancelled", "payment-payment-failed", "order.order.confirmed", "order.order.cancelled", "payment.payment.failed"), kgo.DisableAutoCommit())
+	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-notification-v1"), kgo.ConsumeTopics("order-order-confirmed", "order-order-cancelled", "order-order-failed"), kgo.DisableAutoCommit())
 	if err != nil {
 		logger.Error("kafka setup failed", "error", err)
 		os.Exit(1)
 	}
 	defer client.Close()
-	go consume(ctx, client, pool, logger)
+	go consume(ctx, client, pool, newSender(), logger)
 	r := chi.NewRouter()
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })
 	r.Get("/readyz", func(w http.ResponseWriter, req *http.Request) {
@@ -96,7 +96,7 @@ func main() {
 	}
 }
 
-func consume(ctx context.Context, client *kgo.Client, pool *pgxpool.Pool, logger *slog.Logger) {
+func consume(ctx context.Context, client *kgo.Client, pool *pgxpool.Pool, transport sender, logger *slog.Logger) {
 	for ctx.Err() == nil {
 		fetches := client.PollFetches(ctx)
 		if err := fetches.Err(); err != nil {
@@ -110,7 +110,7 @@ func consume(ctx context.Context, client *kgo.Client, pool *pgxpool.Pool, logger
 		fetches.EachRecord(func(record *kgo.Record) {
 			var err error
 			for attempt := 1; attempt <= 5; attempt++ {
-				err = deliver(ctx, pool, logger, record.Value, attempt)
+				err = deliver(ctx, pool, transport, record.Value, attempt)
 				if err == nil {
 					break
 				}
@@ -147,32 +147,4 @@ func consume(ctx context.Context, client *kgo.Client, pool *pgxpool.Pool, logger
 			}
 		})
 	}
-}
-
-func deliver(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, payload []byte, attempt int) error {
-	var event envelope
-	if err := json.Unmarshal(payload, &event); err != nil {
-		return err
-	}
-	if event.EventID == uuid.Nil || event.EventType == "" || len(event.Data) == 0 {
-		return errors.New("invalid event envelope")
-	}
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	var exists bool
-	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM deliveries WHERE event_id=$1)", event.EventID).Scan(&exists); err != nil {
-		return err
-	}
-	if exists {
-		return nil
-	}
-	// The local provider records delivery without sending external messages.
-	logger.Info("stub notification delivered", "event_id", event.EventID, "event_type", event.EventType, "channel", "email")
-	if _, err := tx.Exec(ctx, "INSERT INTO deliveries(event_id,event_type,channel,status,attempt_count,payload) VALUES($1,$2,'email','SENT',$3,$4)", event.EventID, event.EventType, attempt, payload); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
 }

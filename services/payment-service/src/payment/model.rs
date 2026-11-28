@@ -11,6 +11,9 @@ pub struct PaymentRow {
     pub amount_minor: i64,
     pub currency: String,
     pub status: String,
+    pub request_ref: Option<Uuid>,
+    pub provider_ref: Option<String>,
+    pub phone: Option<String>,
 }
 
 impl From<PaymentRow> for PaymentView {

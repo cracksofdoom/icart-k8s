@@ -1,6 +1,6 @@
 use crate::{config::Config, health, payment};
 use anyhow::Context;
-use axum::{Router, extract::DefaultBodyLimit};
+use axum::{Router, extract::DefaultBodyLimit, http::StatusCode};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{sync::Arc, time::Duration};
 use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
@@ -9,6 +9,7 @@ use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
 pub struct AppState {
     pub pool: PgPool,
     pub internal_token: Arc<str>,
+    pub provider: payment::provider::MarzPay,
 }
 
 pub async fn pool(config: &Config) -> anyhow::Result<PgPool> {
@@ -24,13 +25,21 @@ pub async fn serve(config: Config) -> anyhow::Result<()> {
     let state = AppState {
         pool: pool(&config).await?,
         internal_token: Arc::from(config.internal_token),
+        provider: payment::provider::MarzPay::new(
+            config.marzpay_url,
+            config.marzpay_key,
+            config.marzpay_secret,
+        )?,
     };
     let app = Router::new()
         .merge(payment::routes::router())
         .merge(health::routes::router())
         .with_state(state)
         .layer(DefaultBodyLimit::max(16 * 1024))
-        .layer(TimeoutLayer::new(Duration::from_secs(10)))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(30),
+        ))
         .layer(TraceLayer::new_for_http());
     let listener = tokio::net::TcpListener::bind(config.bind_addr)
         .await

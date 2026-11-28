@@ -11,14 +11,14 @@ make setup
 make up
 make ps
 make seed
-make test-e2e
+ICART_TEST_PHONE=+256781230949 ICART_TEST_EMAIL=buyer@example.com make test-e2e
 ```
 
-`make setup` creates a private `.env` with local credentials. `make up` builds the services, starts migrations, waits for health checks, and creates Kafka topics. The gateway listens at `http://localhost:3000`. `make seed` creates a local admin and sample products, then stores its credentials in gitignored `.seed.local.json`; `make test-e2e` exercises confirmed and cancelled checkout through the gateway. `make down` preserves data; `make clean` removes local volumes and data.
+`make setup` creates a private `.env` with local credentials. `make up` builds the services, starts migrations, waits for health checks, and creates Kafka topics. The gateway listens at `http://localhost:3000`. `make seed` creates a local admin and sample products, then stores its credentials in gitignored `.seed.local.json`. `make test-e2e` initiates a real collection and requires MarzPay credentials, a test phone, and a unique test email. `make down` preserves data; `make clean` removes local volumes and data.
 
-Use `make logs s=order-service`, `make psql s=order`, and `make redis-cli` for inspection. `make topics` safely creates missing Kafka topics. Topic names use hyphens; event types in payloads and schemas retain their dotted names. Order and notification consumers also read the former dotted topics so they can drain existing records. Deploy those consumers before the updated event relays; remove the old subscriptions once their backlogs are drained. `make build`, `make test`, and `make lint` check the local service code.
+Use `make logs s=order-service`, `make psql s=order`, and `make redis-cli` for inspection. `make topics` safely creates missing Kafka topics. Topic names use hyphens; event types in payloads and schemas retain their dotted names. The order catalog consumer still accepts former dotted catalog topics. `make build`, `make test`, and `make lint` check the local service code.
 
-`make test-contracts` checks stored outbox events against the required fields, types, formats and constraints in the 14 versioned JSON Schemas in `contracts/events`. CI runs lint and tests on pull requests; pushes to `main` also build the Compose stack, exercise checkout, check contracts, and report image findings from Trivy.
+`make test-contracts` checks stored outbox events against the required fields, types, formats and constraints in the 14 versioned JSON Schemas in `contracts/events`. CI runs lint and tests on pull requests; pushes to `main` also build the Compose stack, check contracts, and report image findings from Trivy. Live checkout is run manually with provider credentials.
 
 ## Kubernetes
 
@@ -40,4 +40,4 @@ The root Makefile also provides context, diff, pod, service, event, HPA, PDB, jo
 
 ## Current limits
 
-The order replica consumes catalog product events, and local seeding waits for each replica update before checkout. Catalog and order relay their transactional outboxes directly; inventory and payment use the shared outbox relay container. Notifications use a logging stub provider and a dead letter topic. The production overlay needs managed service configuration and an image registry before production deployment.
+The order replica consumes catalog product events, and local seeding waits for each replica update before checkout. Catalog and order relay their transactional outboxes directly; inventory and payment use the shared outbox relay container. Payments use MarzPay mobile money collections, and notifications send through SMTP and EgoSMS with a dead letter topic. Provider credentials are configured through the environment. The production overlay needs managed service configuration and an image registry before production deployment.

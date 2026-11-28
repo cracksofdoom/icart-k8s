@@ -53,7 +53,7 @@ def main() -> None:
     category = call(GATEWAY + "/api/v1/categories", "POST", {"name": "Samples " + secrets.token_hex(4)}, auth)
     products = []
     for name, price in (("Sample Widget", 1299), ("High Value Widget", 1_000_001)):
-        product = call(GATEWAY + "/api/v1/products", "POST", {"category_id": category["id"], "name": name, "description": "Local sample", "price_minor": price, "currency": "USD"}, auth)
+        product = call(GATEWAY + "/api/v1/products", "POST", {"category_id": category["id"], "name": name, "description": "Local sample", "price_minor": price, "currency": "UGX"}, auth)
         call(GATEWAY + "/api/v1/inventory/stock", "POST", {"product_id": product["id"], "on_hand": 10}, auth)
         wait_for_replica(product["id"])
         products.append(product["id"])
