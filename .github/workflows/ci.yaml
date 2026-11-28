@@ -13,13 +13,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.work
-          cache: true
-          cache-dependency-path: |
-            libs/go-common/go.sum
-            services/*/go.sum
       - name: Install Rust toolchain
         run: rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt
       - name: Select Rust toolchain

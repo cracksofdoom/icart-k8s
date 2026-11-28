@@ -67,7 +67,7 @@ services:
   outbox-relay:
     build:
       context: ../..
-      dockerfile: libs/go-common/Dockerfile.relay
+      dockerfile: services/outbox-relay/Dockerfile
     image: icart/outbox-relay:0.1.0
     environment:
       DATABASE_URL: postgres://inventory_app:${INVENTORY_DB_PASSWORD:?provide env file}@postgres:5432/inventory_db
