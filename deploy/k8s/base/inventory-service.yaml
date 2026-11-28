@@ -31,6 +31,13 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: inventory-service
       volumes:
       - name: tmp
         emptyDir: {}
@@ -59,7 +66,10 @@ spec:
               name: icart-service-secrets
               key: INTERNAL_TOKEN
         - name: BIND_ADDR
-          value: 0.0.0.0:3003
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: INVENTORY_SERVICE_BIND_ADDR
         startupProbe:
           httpGet:
             path: /readyz
@@ -98,6 +108,32 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+      - name: outbox-relay
+        image: icart/outbox-relay:0.1.0
+        env:
+        - name: INVENTORY_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: icart-service-secrets
+              key: INVENTORY_DB_PASSWORD
+        - name: DATABASE_URL
+          value: postgres://inventory_app:$(INVENTORY_DB_PASSWORD)@postgres:5432/inventory_db
+        - name: KAFKA_BROKERS
+          value: kafka:29092
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
 ---
 apiVersion: v1
 kind: Service

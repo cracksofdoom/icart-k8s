@@ -31,6 +31,13 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: identity-service
       volumes:
       - name: tmp
         emptyDir: {}
@@ -54,7 +61,10 @@ spec:
               name: icart-service-secrets
               key: JWT_SECRET
         - name: BIND_ADDR
-          value: 0.0.0.0:3001
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: IDENTITY_SERVICE_BIND_ADDR
         - name: DB_MAX_CONNECTIONS
           value: '5'
         startupProbe:

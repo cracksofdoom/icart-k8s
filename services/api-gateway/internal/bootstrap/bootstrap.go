@@ -9,14 +9,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/redis/go-redis/v9"
 	"icart/api-gateway/internal/auth"
 	"icart/api-gateway/internal/config"
 	"icart/api-gateway/internal/health"
 	"icart/api-gateway/internal/proxy"
 	"icart/api-gateway/internal/ratelimit"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/redis/go-redis/v9"
 )
 
 func Run(cfg config.Config, logger *slog.Logger) error {

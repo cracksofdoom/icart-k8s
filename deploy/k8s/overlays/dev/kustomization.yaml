@@ -4,6 +4,8 @@ namespace: icart
 resources:
   - ../../base
   - ../../infra
+  - hpa.yaml
+  - pdb.yaml
 labels:
   - pairs:
       environment: dev

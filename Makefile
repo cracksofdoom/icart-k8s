@@ -11,18 +11,20 @@ K8S_TAIL ?= 100
 K8S_TIMEOUT ?= 180s
 K8S_OVERLAY = deploy/k8s/overlays/$(K8S_ENV)
 
-.PHONY: help setup up down logs ps build build-svc test test-e2e lint fmt migrate-up migrate-down migrate-new topics seed psql redis-cli images clean \
- k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-validate k8s-diff k8s-apply k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-rollout-all k8s-undo k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-job-logs k8s-top k8s-secret-check k8s-secret-apply k8s-load-images
+.PHONY: help setup up down logs ps build build-svc test test-e2e test-contracts lint fmt migrate-up migrate-down migrate-new topics seed psql redis-cli images clean \
+ k8s-check k8s-context k8s-cluster-info k8s-dev-up k8s-dev-down k8s-metrics-up k8s-metrics-down k8s-validate k8s-diff k8s-apply k8s-smoke k8s-delete k8s-status k8s-pods k8s-services k8s-events k8s-logs k8s-describe k8s-rollout k8s-rollout-all k8s-undo k8s-restart k8s-scale k8s-port-forward k8s-hpa k8s-pdb k8s-jobs k8s-job-logs k8s-top k8s-topics k8s-secret-check k8s-secret-apply k8s-load-images
 
 help:
-	@echo 'Local: setup up down logs s=<name> ps psql s=<name> redis-cli clean'
-	@echo 'Build: build build-svc s=<name> test lint fmt images'
+	@echo 'Local: setup up down logs s=<name> ps psql s=<name> redis-cli clean seed topics'
+	@echo 'Build: build build-svc s=<name> test test-e2e test-contracts lint fmt images migrate-up s=<name> migrate-down migrate-new'
 	@echo 'Kubernetes (set K8S_CONTEXT and K8S_NAMESPACE as needed):'
 	@echo '  k8s-dev-up / k8s-dev-down  Create or remove the local kind cluster'
-	@echo '  k8s-context / k8s-cluster-info / k8s-validate / k8s-diff / k8s-apply'
+	@echo '  k8s-metrics-up / k8s-metrics-down  Manage Metrics Server in the kind cluster'
+	@echo '  k8s-check / k8s-context / k8s-cluster-info / k8s-validate / k8s-diff / k8s-apply'
 	@echo '  k8s-status / k8s-pods / k8s-services / k8s-events / k8s-hpa / k8s-pdb / k8s-jobs'
 	@echo '  k8s-logs / k8s-describe / k8s-rollout / k8s-restart / k8s-scale / k8s-port-forward'
 	@echo '  k8s-rollout-all / k8s-undo / k8s-job-logs / k8s-top'
+	@echo '  k8s-topics (dev overlay) / k8s-secret-apply / k8s-load-images / k8s-smoke'
 	@echo '  k8s-secret-check / k8s-delete'
 	@echo '  Service commands use K8S_SERVICE=<name>; k8s-scale uses K8S_REPLICAS=<n>.'
 
@@ -81,6 +83,9 @@ migrate-down:
 test-e2e: up seed
 	@python3 scripts/test-e2e.py
 
+test-contracts:
+	@python3 scripts/check-event-contracts.py
+
 seed:
 	@python3 scripts/seed.py
 
@@ -110,10 +115,20 @@ k8s-dev-up:
 	@command -v kind >/dev/null || { echo 'kind is required to create a local cluster' >&2; exit 1; }
 	@kind get clusters | grep -Fx icart >/dev/null || kind create cluster --name icart
 	@kubectl --context kind-icart create namespace '$(K8S_NAMESPACE)' --dry-run=client -o yaml | kubectl --context kind-icart apply -f -
+	@$(MAKE) k8s-metrics-up K8S_CONTEXT=kind-icart K8S_ENV=dev
 
 k8s-dev-down:
 	@command -v kind >/dev/null || { echo 'kind is required' >&2; exit 1; }
 	@kind delete cluster --name icart
+
+k8s-metrics-up: k8s-check
+	@test '$(K8S_CONTEXT)' = kind-icart && test '$(K8S_ENV)' = dev || { echo 'k8s-metrics-up is for the local kind dev cluster only' >&2; exit 2; }
+	@kubectl --context '$(K8S_CONTEXT)' apply -k deploy/k8s/dev/metrics-server
+	@kubectl --context '$(K8S_CONTEXT)' -n kube-system rollout status deployment/metrics-server --timeout='$(K8S_TIMEOUT)'
+
+k8s-metrics-down: k8s-check
+	@test '$(K8S_CONTEXT)' = kind-icart && test '$(K8S_ENV)' = dev || { echo 'k8s-metrics-down is for the local kind dev cluster only' >&2; exit 2; }
+	@kubectl --context '$(K8S_CONTEXT)' delete -k deploy/k8s/dev/metrics-server --ignore-not-found
 
 k8s-validate:
 	@test -f '$(K8S_OVERLAY)/kustomization.yaml' || { echo 'Overlay $(K8S_OVERLAY) does not exist yet' >&2; exit 2; }
@@ -125,14 +140,20 @@ k8s-diff: k8s-check k8s-validate
 k8s-apply: k8s-check k8s-validate
 	@kubectl --context '$(K8S_CONTEXT)' create namespace '$(K8S_NAMESPACE)' --dry-run=client -o yaml | kubectl --context '$(K8S_CONTEXT)' apply -f -
 	@$(MAKE) k8s-secret-check K8S_CONTEXT='$(K8S_CONTEXT)' K8S_NAMESPACE='$(K8S_NAMESPACE)'
+	@for job in identity inventory catalog order payment notification; do kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' delete job/$$job-migrate --ignore-not-found --wait=true || exit 1; done
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' apply -k '$(K8S_OVERLAY)'
+	@if test '$(K8S_ENV)' = dev; then $(MAKE) k8s-topics K8S_CONTEXT='$(K8S_CONTEXT)' K8S_NAMESPACE='$(K8S_NAMESPACE)'; fi
 	@for job in identity inventory catalog order payment notification; do kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' wait --for=condition=complete job/$$job-migrate --timeout='$(K8S_TIMEOUT)' || exit 1; done
+	@$(MAKE) k8s-rollout-all K8S_CONTEXT='$(K8S_CONTEXT)' K8S_NAMESPACE='$(K8S_NAMESPACE)'
 
 k8s-delete: k8s-check k8s-validate
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' delete -k '$(K8S_OVERLAY)'
 
 k8s-status: k8s-check
 	@kubectl --context '$(K8S_CONTEXT)' --namespace '$(K8S_NAMESPACE)' get deployments,pods,services
+
+k8s-smoke: k8s-check
+	@K8S_CONTEXT='$(K8S_CONTEXT)' K8S_NAMESPACE='$(K8S_NAMESPACE)' python3 scripts/test-k8s.py
 
 k8s-rollout-all: k8s-check
 	@for service in identity-service cart-service inventory-service catalog-service order-service payment-service notification-service api-gateway; do kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' rollout status deployment/$$service --timeout='$(K8S_TIMEOUT)' || exit 1; done
@@ -143,6 +164,11 @@ k8s-undo: k8s-check
 
 k8s-top: k8s-check
 	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' top pods
+
+k8s-topics: k8s-check
+	@test '$(K8S_ENV)' = dev || { echo 'k8s-topics is for the dev broker only' >&2; exit 2; }
+	@kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' rollout status statefulset/kafka --timeout='$(K8S_TIMEOUT)'
+	@while IFS= read -r topic; do test -n "$$topic" || continue; kubectl --context '$(K8S_CONTEXT)' -n '$(K8S_NAMESPACE)' exec statefulset/kafka -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1 || exit 1; done < contracts/events/topics.txt
 
 k8s-job-logs: k8s-check
 	@case '$(K8S_SERVICE)' in identity|inventory|catalog|order|payment|notification) ;; *) echo 'Set K8S_SERVICE to a migrating service prefix' >&2; exit 2;; esac
@@ -170,3 +196,4 @@ k8s-secret-apply: k8s-check
 k8s-load-images:
 	@for img in identity cart inventory catalog payment order notification; do kind load docker-image icart/$$img-service:0.1.0 --name icart; done
 	@kind load docker-image icart/api-gateway:0.1.0 --name icart
+	@kind load docker-image icart/outbox-relay:0.1.0 --name icart

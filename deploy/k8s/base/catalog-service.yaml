@@ -31,6 +31,13 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: catalog-service
       volumes:
       - name: tmp
         emptyDir: {}
@@ -58,7 +65,10 @@ spec:
               name: icart-service-secrets
               key: JWT_SECRET
         - name: BIND_ADDR
-          value: :3004
+          valueFrom:
+            configMapKeyRef:
+              name: icart-runtime
+              key: CATALOG_SERVICE_BIND_ADDR
         startupProbe:
           exec:
             command: &id001

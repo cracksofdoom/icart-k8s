@@ -47,6 +47,9 @@ images:
 - name: icart/notification-service
   newName: registry.example.com/icart/notification-service
   newTag: 0.1.0
+- name: icart/outbox-relay
+  newName: registry.example.com/icart/outbox-relay
+  newTag: 0.1.0
 - name: icart/payment-service
   newName: registry.example.com/icart/payment-service
   newTag: 0.1.0

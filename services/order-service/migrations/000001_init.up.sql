@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS product_replica (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE product_replica ADD COLUMN IF NOT EXISTS last_event_at timestamptz;
 CREATE TABLE IF NOT EXISTS processed_messages (
     event_id uuid PRIMARY KEY,
     processed_at timestamptz NOT NULL DEFAULT now()

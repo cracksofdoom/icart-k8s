@@ -235,6 +235,22 @@ services:
     cap_drop: [ALL]
     networks: [platform]
 
+  inventory-relay:
+    build:
+      context: .
+      dockerfile: libs/go-common/Dockerfile.relay
+    image: icart/outbox-relay:0.1.0
+    environment:
+      DATABASE_URL: postgres://inventory_app:${INVENTORY_DB_PASSWORD:?run make setup first}@postgres:5432/inventory_db
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      inventory-migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [platform]
+
   payment-migrate:
     build:
       context: .
@@ -264,6 +280,19 @@ services:
       retries: 20
     read_only: true
     tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [platform]
+
+  payment-relay:
+    image: icart/outbox-relay:0.1.0
+    environment:
+      DATABASE_URL: postgres://payment_app:${PAYMENT_DB_PASSWORD:?run make setup first}@postgres:5432/payment_db
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      payment-migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}
+    read_only: true
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     networks: [platform]

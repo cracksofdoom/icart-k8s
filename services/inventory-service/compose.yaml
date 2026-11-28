@@ -20,6 +20,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
   migrate:
     build:
       context: ../..
@@ -50,6 +63,20 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  outbox-relay:
+    build:
+      context: ../..
+      dockerfile: libs/go-common/Dockerfile.relay
+    image: icart/outbox-relay:0.1.0
+    environment:
+      DATABASE_URL: postgres://inventory_app:${INVENTORY_DB_PASSWORD:?provide env file}@postgres:5432/inventory_db
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
 
 volumes:
   inventory_postgres_data:

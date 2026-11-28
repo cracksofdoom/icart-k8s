@@ -4,9 +4,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/go-chi/chi/v5/middleware"
 	commonauth "icart/common/auth"
 	"icart/common/httpx"
+
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 func Middleware(secret []byte) func(http.Handler) http.Handler {

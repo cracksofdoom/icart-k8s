@@ -6,25 +6,26 @@ import (
 	"net/http"
 	"time"
 
+	"icart/common/httpx"
+
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/redis/go-redis/v9"
-	"icart/common/httpx"
 )
 
 var bucket = redis.NewScript(`
-local key=KEYS[1]
-local now=tonumber(ARGV[1])
-local capacity=tonumber(ARGV[2])
-local refill=tonumber(ARGV[3])
-local data=redis.call('HMGET',key,'tokens','updated')
-local tokens=tonumber(data[1]) or capacity
-local updated=tonumber(data[2]) or now
-tokens=math.min(capacity,tokens+math.max(0,now-updated)*refill)
-local allowed=0
-if tokens>=1 then tokens=tokens-1 allowed=1 end
-redis.call('HSET',key,'tokens',tokens,'updated',now)
-redis.call('EXPIRE',key,120)
-return allowed
+	local key=KEYS[1]
+	local now=tonumber(ARGV[1])
+	local capacity=tonumber(ARGV[2])
+	local refill=tonumber(ARGV[3])
+	local data=redis.call('HMGET',key,'tokens','updated')
+	local tokens=tonumber(data[1]) or capacity
+	local updated=tonumber(data[2]) or now
+	tokens=math.min(capacity,tokens+math.max(0,now-updated)*refill)
+	local allowed=0
+	if tokens>=1 then tokens=tokens-1 allowed=1 end
+	redis.call('HSET',key,'tokens',tokens,'updated',now)
+	redis.call('EXPIRE',key,120)
+	return allowed
 `)
 
 func Middleware(rdb *redis.Client, logger *slog.Logger) func(http.Handler) http.Handler {

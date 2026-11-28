@@ -18,6 +18,8 @@ make test-e2e
 
 Use `make logs s=order-service`, `make psql s=order`, and `make redis-cli` for inspection. `make topics` safely creates missing Kafka topics. `make build`, `make test`, and `make lint` check the local service code.
 
+`make test-contracts` checks stored outbox events against the required fields, types, formats and constraints in the 14 versioned JSON Schemas in `contracts/events`. CI runs lint and tests on pull requests; pushes to `main` also build the Compose stack, exercise checkout, check contracts, and report image findings from Trivy.
+
 ## Kubernetes
 
 `deploy/k8s/base` contains application resources; `deploy/k8s/infra` contains local PostgreSQL, Redis, and Kafka. The dev overlay includes local infrastructure. The prod overlay expects managed equivalents exposed with the DNS names `postgres`, `redis`, and `kafka`, plus a real image registry in its image transforms. Update those values before deploying production.
@@ -31,10 +33,11 @@ make images
 make k8s-load-images
 make k8s-apply
 make k8s-status
+make k8s-smoke
 ```
 
-The root Makefile also provides context, diff, pod, service, event, HPA, PDB, job, log, describe, rollout, restart, scale, port forward, secret, and delete targets. Set `K8S_CONTEXT`, `K8S_ENV`, `K8S_NAMESPACE`, and `K8S_SERVICE` as needed. Kubernetes operations target the named context explicitly. The deployment manifests have not been tested against a live cluster in this workspace.
+The root Makefile also provides context, diff, pod, service, event, HPA, PDB, job, log, describe, rollout, restart, scale, port forward, secret, and delete targets. Set `K8S_CONTEXT`, `K8S_ENV`, `K8S_NAMESPACE`, and `K8S_SERVICE` as needed. Kubernetes operations target the named context explicitly. The dev overlay was deployed to the local `kind-icart` cluster, and `make k8s-smoke` passed confirmed and cancelled checkout through its gateway. The dev setup installs Metrics Server for HPA CPU readings. The production overlay has only been rendered offline.
 
 ## Current limits
 
-The order replica consumes catalog product events, while the local seed also pushes product snapshots through an internal endpoint to make a fresh checkout deterministic. The catalog and order services relay transactional outboxes. Inventory and payment write outbox events but do not yet relay them to Kafka. Notifications use a logging stub provider and a dead letter topic. The production overlay needs managed service configuration, network policies, and an image registry before production deployment.
+The order replica consumes catalog product events, and local seeding waits for each replica update before checkout. Catalog and order relay their transactional outboxes directly; inventory and payment use the shared outbox relay container. Notifications use a logging stub provider and a dead letter topic. The production overlay needs managed service configuration and an image registry before production deployment.

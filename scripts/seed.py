@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
-"""Seed a local admin, catalog, stock and order product replica through service APIs."""
+"""Seed local data and wait for catalog events to reach the order replica."""
 
 import json
 import os
 from pathlib import Path
 import secrets
 import subprocess
+import time
 import urllib.request
 
 
 ROOT = Path(__file__).resolve().parent.parent
-GATEWAY = "http://127.0.0.1:3000"
-ORDER = "http://127.0.0.1:13005"
+GATEWAY = os.getenv("ICART_GATEWAY_URL", "http://127.0.0.1:3000")
+SEED_FILE = ROOT / os.getenv("ICART_SEED_FILE", ".seed.local.json")
 
 
-def settings() -> dict[str, str]:
-    return dict(line.strip().split("=", 1) for line in (ROOT / ".env").read_text().splitlines() if "=" in line and not line.startswith("#"))
+def database_command(database: str, sql: str) -> list[str]:
+    if os.getenv("ICART_RUNTIME") == "k8s":
+        return ["kubectl", "--context", os.getenv("K8S_CONTEXT", "kind-icart"), "-n", os.getenv("K8S_NAMESPACE", "icart"), "exec", "statefulset/postgres", "--", "psql", "-U", "postgres", "-d", database, "-Atc", sql]
+    return ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-d", database, "-Atc", sql]
+def wait_for_replica(product_id: str) -> None:
+    for _ in range(40):
+        result = subprocess.run(
+            database_command("order_db", f"SELECT count(*) FROM product_replica WHERE product_id='{product_id}'"),
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        )
+        if result.stdout.strip() == "1":
+            return
+        time.sleep(0.5)
+    raise RuntimeError(f"catalog event did not reach order replica for product {product_id}")
 
 
 def call(url: str, method: str = "GET", data: dict | None = None, headers: dict | None = None) -> dict:
@@ -28,12 +41,11 @@ def call(url: str, method: str = "GET", data: dict | None = None, headers: dict 
 
 
 def main() -> None:
-    env = settings()
     email = f"admin-{secrets.token_hex(8)}@example.com"
     password = secrets.token_urlsafe(24)
     call(GATEWAY + "/api/v1/auth/signup", "POST", {"email": email, "password": password})
     subprocess.run(
-        ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "identity_db", "-q", "-c", f"UPDATE users SET role='admin' WHERE email='{email}'"],
+        database_command("identity_db", f"UPDATE users SET role='admin' WHERE email='{email}'"),
         cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
     )
     token = call(GATEWAY + "/api/v1/auth/signin", "POST", {"email": email, "password": password})["access_token"]
@@ -43,14 +55,13 @@ def main() -> None:
     for name, price in (("Sample Widget", 1299), ("High Value Widget", 1_000_001)):
         product = call(GATEWAY + "/api/v1/products", "POST", {"category_id": category["id"], "name": name, "description": "Local sample", "price_minor": price, "currency": "USD"}, auth)
         call(GATEWAY + "/api/v1/inventory/stock", "POST", {"product_id": product["id"], "on_hand": 10}, auth)
-        call(ORDER + "/internal/v1/replica/products", "POST", {"product_id": product["id"], "name": product["name"], "price_minor": price, "currency": "USD"}, {"X-Internal-Token": env["INTERNAL_TOKEN"]})
+        wait_for_replica(product["id"])
         products.append(product["id"])
-    output = ROOT / ".seed.local.json"
+    output = SEED_FILE
     output.write_text(json.dumps({"admin_email": email, "admin_password": password, "products": products}, indent=2) + "\n")
     os.chmod(output, 0o600)
-    print("Seeded one admin, one category, two products, and stock. Local credentials are in .seed.local.json")
+    print(f"Seeded one admin, one category, two products, and stock. Local credentials are in {output.name}")
 
 
 if __name__ == "__main__":
     main()
-

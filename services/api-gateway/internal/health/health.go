@@ -3,9 +3,10 @@ package health
 import (
 	"net/http"
 
+	"icart/common/httpx"
+
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/redis/go-redis/v9"
-	"icart/common/httpx"
 )
 
 func Live(w http.ResponseWriter, _ *http.Request) {

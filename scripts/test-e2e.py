@@ -2,6 +2,7 @@
 """Exercise confirmed checkout and declined payment compensation through the gateway."""
 
 import json
+import os
 from pathlib import Path
 import secrets
 import time
@@ -9,7 +10,8 @@ import urllib.request
 
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = "http://127.0.0.1:3000"
+BASE = os.getenv("ICART_GATEWAY_URL", "http://127.0.0.1:3000")
+SEED_FILE = ROOT / os.getenv("ICART_SEED_FILE", ".seed.local.json")
 
 
 def call(path: str, method: str = "GET", data: dict | None = None, headers: dict | None = None) -> dict:
@@ -33,7 +35,7 @@ def wait_order(order_id: str, token: str, expected: str) -> dict:
 
 
 def main() -> None:
-    seed = json.loads((ROOT / ".seed.local.json").read_text())
+    seed = json.loads(SEED_FILE.read_text())
     admin_token = call("/api/v1/auth/signin", "POST", {"email": seed["admin_email"], "password": seed["admin_password"]})["access_token"]
     email = f"checkout-{secrets.token_hex(8)}@example.com"
     password = secrets.token_urlsafe(24)
@@ -54,4 +56,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

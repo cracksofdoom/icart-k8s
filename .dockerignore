@@ -3,4 +3,7 @@
 **/target
 **/.DS_Store
 **/__pycache__
+services/catalog-service/vendor
+services/notification-service/vendor
+services/order-service/vendor
 
