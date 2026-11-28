@@ -7,7 +7,11 @@ use crate::{
 };
 use anyhow::{Result, bail};
 use api_gateway_domain::{BODY_LIMIT_BYTES, REQUEST_TIMEOUT};
-use axum::{Router, http::StatusCode, middleware::{from_fn, from_fn_with_state}};
+use axum::{
+    Router,
+    http::StatusCode,
+    middleware::{from_fn, from_fn_with_state},
+};
 use std::{env, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::net::TcpListener;
 use tower_http::{
@@ -46,7 +50,10 @@ pub async fn run() -> Result<()> {
         .merge(health::routes::routes())
         .merge(proxy::routes::routes())
         .layer(from_fn_with_state(app.clone(), auth::middleware))
-        .layer(from_fn_with_state(app.clone(), ratelimit::middleware::middleware))
+        .layer(from_fn_with_state(
+            app.clone(),
+            ratelimit::middleware::middleware,
+        ))
         .layer(RequestBodyLimitLayer::new(BODY_LIMIT_BYTES))
         .layer(from_fn_with_state(app.clone(), cors::middleware))
         .layer(TimeoutLayer::with_status_code(

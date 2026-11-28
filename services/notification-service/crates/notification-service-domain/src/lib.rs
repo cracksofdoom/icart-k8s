@@ -84,6 +84,9 @@ pub fn normalize_sms_number(raw: &str) -> Option<String> {
     if let Some(rest) = digits.strip_prefix("00") {
         digits = rest.to_owned();
     }
+    if let Some(rest) = digits.strip_prefix("0256") {
+        digits = format!("256{rest}");
+    }
     if let Some(rest) = digits.strip_prefix("2560") {
         digits = format!("256{rest}");
     } else if let Some(rest) = digits.strip_prefix('0') {
@@ -120,9 +123,18 @@ mod tests {
 
     #[test]
     fn sms_number_forms() {
-        assert_eq!(normalize_sms_number("+256781230949").as_deref(), Some("256781230949"));
-        assert_eq!(normalize_sms_number("0781230949").as_deref(), Some("256781230949"));
-        assert_eq!(normalize_sms_number("0256781230949").as_deref(), Some("256781230949"));
+        assert_eq!(
+            normalize_sms_number("+256781230949").as_deref(),
+            Some("256781230949")
+        );
+        assert_eq!(
+            normalize_sms_number("0781230949").as_deref(),
+            Some("256781230949")
+        );
+        assert_eq!(
+            normalize_sms_number("0256781230949").as_deref(),
+            Some("256781230949")
+        );
         assert!(normalize_sms_number("123").is_none());
     }
 

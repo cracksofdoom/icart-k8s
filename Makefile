@@ -58,20 +58,20 @@ clean:
 	@docker compose down --volumes --remove-orphans
 
 build:
-	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo build --locked); fi; done
+	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo build --locked) || exit 1; fi; done
 
 build-svc:
 	@case '$(s)' in identity-service|cart-service|inventory-service|payment-service|api-gateway|catalog-service|order-service|notification-service|outbox-relay) ;; *) echo 'Set s to a platform service name' >&2; exit 2;; esac
 	@if test -f 'services/$(s)/Cargo.toml'; then cd 'services/$(s)' && cargo build --locked; else echo 'Service $(s) has no implementation yet' >&2; exit 2; fi
 
 test:
-	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo test --locked --workspace); fi; done
+	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo test --locked --workspace) || exit 1; fi; done
 
 lint:
-	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings); fi; done
+	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings) || exit 1; fi; done
 
 fmt:
-	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all); fi; done
+	@for dir in services/*; do if test -f "$$dir/Cargo.toml"; then (cd "$$dir" && cargo fmt --all) || exit 1; fi; done
 
 migrate-up:
 	@case '$(s)' in identity|identity-service) job=identity-migrate;; inventory|inventory-service) job=inventory-migrate;; catalog|catalog-service) job=catalog-migrate;; order|order-service) job=order-migrate;; payment|payment-service) job=payment-migrate;; notification|notification-service) job=notification-migrate;; *) echo 'Set s=identity|inventory|catalog|order|payment|notification' >&2; exit 2;; esac; docker compose run --rm "$$job"

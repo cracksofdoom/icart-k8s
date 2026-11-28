@@ -1,10 +1,5 @@
 use super::RequestId;
-use axum::{
-    extract::Request,
-    http::HeaderValue,
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, http::HeaderValue, middleware::Next, response::Response};
 use uuid::Uuid;
 
 /// Reuses an incoming `X-Request-ID` or generates one, and echoes it on the response.

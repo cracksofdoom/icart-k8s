@@ -39,8 +39,15 @@ pub async fn deliver(db: &PgPool, sender: &Sender, payload: &[u8], attempt: u32)
             continue;
         }
         if recipient.is_empty() {
-            repository::mark_skipped(db, event.event_id, &event.event_type, channel, attempt, &raw)
-                .await?;
+            repository::mark_skipped(
+                db,
+                event.event_id,
+                &event.event_type,
+                channel,
+                attempt,
+                &raw,
+            )
+            .await?;
             continue;
         }
         let result = match channel {
@@ -53,8 +60,15 @@ pub async fn deliver(db: &PgPool, sender: &Sender, payload: &[u8], attempt: u32)
             }
             continue;
         }
-        repository::mark_sent(db, event.event_id, &event.event_type, channel, attempt, &raw)
-            .await?;
+        repository::mark_sent(
+            db,
+            event.event_id,
+            &event.event_type,
+            channel,
+            attempt,
+            &raw,
+        )
+        .await?;
     }
     match delivery_error {
         Some(error) => Err(error),

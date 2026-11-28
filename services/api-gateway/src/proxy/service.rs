@@ -85,7 +85,11 @@ impl Proxy {
 
         let (parts, body) = req.into_parts();
         let mut headers = forwardable(&parts.headers, true);
-        let forwarded = match parts.headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        let forwarded = match parts
+            .headers
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+        {
             Some(prior) => format!("{prior}, {client_ip}"),
             None => client_ip.to_string(),
         };

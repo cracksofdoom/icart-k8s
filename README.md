@@ -1,6 +1,6 @@
 # iCart microservices
 
-Eight services run behind the API gateway: identity, catalog, cart, inventory, order, payment, notification, and the gateway itself. PostgreSQL holds service data, Redis holds carts and cache entries, and Kafka carries domain events. See [the architecture prompt](ECOMMERCE%20MICROSERVICES%20PROMPT.md) for the intended full platform scope.
+The platform has eight Rust services: identity, catalog, cart, inventory, order, payment, notification, and the API gateway. The inventory and payment outboxes use a Rust relay sidecar. `libs/rust-common` is the only shared library. PostgreSQL holds service data, Redis holds carts and cache entries, and Kafka carries domain events. See [the architecture prompt](ECOMMERCE%20MICROSERVICES%20PROMPT.md) for the intended full platform scope.
 
 ## Local development
 

@@ -38,10 +38,7 @@ pub fn verify_hs256(token: &str, secret: &[u8]) -> Option<Claims> {
     let data =
         jsonwebtoken::decode::<RawClaims>(token, &DecodingKey::from_secret(secret), &validation)
             .ok()?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()?
-        .as_secs() as i64;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
     let c = data.claims;
     if c.sub.is_empty() || !valid_claims(&c.role, c.exp as i64, c.iat as i64, now) {
         return None;

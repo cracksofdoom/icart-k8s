@@ -65,7 +65,13 @@ impl Redis {
     }
 
     /// Takes one token from the bucket. Returns false when the bucket is empty.
-    pub async fn take_token(&self, key: &str, now: f64, capacity: u32, refill: f64) -> Result<bool> {
+    pub async fn take_token(
+        &self,
+        key: &str,
+        now: f64,
+        capacity: u32,
+        refill: f64,
+    ) -> Result<bool> {
         let mut conn = self.connection().await?;
         let mut invocation = BUCKET.key(key);
         invocation.arg(now).arg(capacity).arg(refill);
