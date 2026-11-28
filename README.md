@@ -16,7 +16,7 @@ Catalog publishes product events that order consumes to maintain a local product
 
 ## Run locally
 
-You need Docker Compose v2, Make, and Python 3. To build and test Rust code outside Docker, install the Rust 1.99.1 toolchain with Cargo, rustfmt, and Clippy.
+You need Docker Compose v2, Make, and Python 3. To build and test Rust code outside Docker, install the Rust 1.99.1 toolchain with Cargo, rustfmt, and Clippy. The root Makefile adds `~/.cargo/bin` to `PATH`, so these commands also work when your terminal has not added that directory.
 
 ```sh
 make setup

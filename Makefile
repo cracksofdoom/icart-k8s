@@ -1,6 +1,7 @@
 SHELL := /bin/sh
 .SHELLFLAGS := -eu -c
 .DEFAULT_GOAL := help
+export PATH := $(HOME)/.cargo/bin:$(PATH)
 
 K8S_CONTEXT ?= kind-icart
 K8S_NAMESPACE ?= $(if $(filter prod,$(K8S_ENV)),icart-prod,icart)
