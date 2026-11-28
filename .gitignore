@@ -5,6 +5,3 @@ bin/
 __pycache__/
 .seed.local.json
 .seed.k8s.local.json
-services/catalog-service/vendor/
-services/notification-service/vendor/
-services/order-service/vendor/

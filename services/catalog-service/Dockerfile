@@ -4,10 +4,10 @@ COPY libs/go-common/go.mod libs/go-common/go.mod
 COPY services/catalog-service/go.mod services/catalog-service/go.mod
 COPY services/catalog-service/go.sum services/catalog-service/go.sum
 WORKDIR /app/services/catalog-service
-RUN set -eu; for attempt in 1 2 3; do GOWORK=off go mod download && break; if [ "$attempt" -eq 3 ]; then exit 1; fi; sleep 5; done
+COPY services/catalog-service/vendor /app/services/catalog-service/vendor
 COPY libs/go-common /app/libs/go-common
 COPY services/catalog-service /app/services/catalog-service
-RUN CGO_ENABLED=0 GOOS=linux GOWORK=off go build -mod=mod -trimpath -ldflags='-s -w' -o /out/catalog-service ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux GOWORK=off go build -mod=vendor -trimpath -ldflags='-s -w' -o /out/catalog-service ./cmd/server
 
 FROM scratch
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
