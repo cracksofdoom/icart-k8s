@@ -1,0 +1,1261 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "iCart microservices API",
+    "version": "1.0.0",
+    "description": "All HTTP routes exposed by the Rust services. Internal routes use direct service URLs."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "API gateway"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/signup": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Sign up",
+        "operationId": "identitySignUp",
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/signin": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Sign in",
+        "operationId": "identitySignIn",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Refresh tokens",
+        "operationId": "identityRefreshTokens",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Log out",
+        "operationId": "identityLogOut",
+        "responses": {
+          "204": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Get cart",
+        "operationId": "cartGetCart",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "guestId": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Clear cart",
+        "operationId": "cartClearCart",
+        "responses": {
+          "204": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "guestId": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Add item",
+        "operationId": "cartAddItem",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "guestId": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItem"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items/{id}": {
+      "put": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Set item quantity",
+        "operationId": "cartSetItemQuantity",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "guestId": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartQuantity"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Remove item",
+        "operationId": "cartRemoveItem",
+        "responses": {
+          "204": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "guestId": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/cart/merge": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Merge guest cart",
+        "operationId": "cartMergeGuestCart",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartMerge"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List products",
+        "operationId": "catalogListProducts",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create product",
+        "operationId": "catalogCreateProduct",
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get product",
+        "operationId": "catalogGetProduct",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update product",
+        "operationId": "catalogUpdateProduct",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "description": "Full product payload is required.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List categories",
+        "operationId": "catalogListCategories",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create category",
+        "operationId": "catalogCreateCategory",
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/stock": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Set stock",
+        "operationId": "inventorySetStock",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/stock/{id}": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Get stock",
+        "operationId": "inventoryGetStock",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/inventory/reservations": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Reserve stock",
+        "operationId": "inventoryReserveStock",
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "description": "Internal endpoint; call inventory directly.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13003",
+            "description": "Inventory direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/reservations/{id}/release": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Release reservation",
+        "operationId": "inventoryReleaseReservation",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "description": "Internal endpoint; call inventory directly.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13003",
+            "description": "Inventory direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/inventory/reservations/{id}/commit": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Commit reservation",
+        "operationId": "inventoryCommitReservation",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "description": "Internal endpoint; call inventory directly.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13003",
+            "description": "Inventory direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Create order",
+        "operationId": "orderCreateOrder",
+        "responses": {
+          "202": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Get order",
+        "operationId": "orderGetOrder",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/replica/products": {
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Upsert product replica",
+        "operationId": "orderUpsertProductReplica",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "description": "Internal endpoint; call order directly.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13005",
+            "description": "Order direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaProduct"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/intents": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Create payment intent",
+        "operationId": "paymentCreatePaymentIntent",
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "description": "Payment is not routed by the gateway.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13006",
+            "description": "Payment direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIntent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Get payment",
+        "operationId": "paymentGetPayment",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13006",
+            "description": "Payment direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/refund": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Refund payment",
+        "operationId": "paymentRefundPayment",
+        "responses": {
+          "503": {
+            "description": "Refunds unavailable"
+          }
+        },
+        "description": "Currently returns 503 while refunds are unsupported.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:13006",
+            "description": "Payment direct"
+          }
+        ],
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness",
+        "operationId": "liveness",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:3000",
+            "description": "Gateway"
+          },
+          {
+            "url": "http://127.0.0.1:13001",
+            "description": "Identity"
+          },
+          {
+            "url": "http://127.0.0.1:13002",
+            "description": "Cart"
+          },
+          {
+            "url": "http://127.0.0.1:13003",
+            "description": "Inventory"
+          },
+          {
+            "url": "http://127.0.0.1:13004",
+            "description": "Catalog"
+          },
+          {
+            "url": "http://127.0.0.1:13005",
+            "description": "Order"
+          },
+          {
+            "url": "http://127.0.0.1:13006",
+            "description": "Payment"
+          },
+          {
+            "url": "http://127.0.0.1:13007",
+            "description": "Notification"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthy"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness",
+        "operationId": "readiness",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:3000",
+            "description": "Gateway"
+          },
+          {
+            "url": "http://127.0.0.1:13001",
+            "description": "Identity"
+          },
+          {
+            "url": "http://127.0.0.1:13002",
+            "description": "Cart"
+          },
+          {
+            "url": "http://127.0.0.1:13003",
+            "description": "Inventory"
+          },
+          {
+            "url": "http://127.0.0.1:13004",
+            "description": "Catalog"
+          },
+          {
+            "url": "http://127.0.0.1:13005",
+            "description": "Order"
+          },
+          {
+            "url": "http://127.0.0.1:13006",
+            "description": "Payment"
+          },
+          {
+            "url": "http://127.0.0.1:13007",
+            "description": "Notification"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthy"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "internalToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Internal-Token"
+      },
+      "guestId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Guest-ID"
+      }
+    },
+    "schemas": {
+      "Credentials": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 32
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "CartItem": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity"
+        ]
+      },
+      "CartQuantity": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "CartMerge": {
+        "type": "object",
+        "properties": {
+          "guest_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "guest_id"
+        ]
+      },
+      "ProductWrite": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "description": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "price_minor",
+          "currency"
+        ]
+      },
+      "CategoryWrite": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "StockWrite": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "on_hand": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "product_id",
+          "on_hand"
+        ]
+      },
+      "ReserveItem": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity"
+        ]
+      },
+      "ReserveRequest": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReserveItem"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "order_id",
+          "items"
+        ]
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity"
+        ]
+      },
+      "OrderCreate": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "minItems": 1
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "items",
+          "phone",
+          "email"
+        ]
+      },
+      "ReplicaProduct": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "price_minor",
+          "currency"
+        ]
+      },
+      "PaymentIntent": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "amount_minor",
+          "currency",
+          "phone"
+        ]
+      }
+    }
+  }
+}

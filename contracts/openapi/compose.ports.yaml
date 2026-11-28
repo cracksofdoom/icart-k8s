@@ -1,0 +1,14 @@
+# Optional host ports for direct API access. Apply with the root compose.yaml.
+services:
+  identity-service:
+    ports: ["127.0.0.1:13001:3001"]
+  cart-service:
+    ports: ["127.0.0.1:13002:3002"]
+  inventory-service:
+    ports: ["127.0.0.1:13003:3003"]
+  catalog-service:
+    ports: ["127.0.0.1:13004:3004"]
+  payment-service:
+    ports: ["127.0.0.1:13006:3006"]
+  notification-service:
+    ports: ["127.0.0.1:13007:3007"]

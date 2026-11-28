@@ -1,0 +1,1127 @@
+{
+  "info": {
+    "name": "iCart microservices",
+    "description": "Gateway APIs plus direct internal service APIs and all health endpoints. See README.md for setup and variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Identity",
+      "item": [
+        {
+          "name": "Sign up",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/auth/signup",
+            "description": "Identity service; expected success: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/auth/signin",
+            "description": "Identity service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/auth/refresh",
+            "description": "Identity service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/auth/logout",
+            "description": "Identity service; expected success: 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "Get cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart",
+            "description": "Cart service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Add item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items",
+            "description": "Cart service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set item quantity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items/{{cartItemId}}",
+            "description": "Cart service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items/{{cartItemId}}",
+            "description": "Cart service; expected success: 204."
+          },
+          "response": []
+        },
+        {
+          "name": "Clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart",
+            "description": "Cart service; expected success: 204."
+          },
+          "response": []
+        },
+        {
+          "name": "Merge guest cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/merge",
+            "description": "Cart service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guest_id\": \"{{guestId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/v1/products?limit=20",
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{categoryId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "name",
+                  "value": "{{searchName}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Catalog service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/api/v1/products/{{productId}}",
+            "description": "Catalog service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/products",
+            "description": "Catalog service; expected success: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"{{categoryId}}\",\n  \"name\": \"Example product\",\n  \"description\": \"Product description\",\n  \"price_minor\": 1000,\n  \"currency\": \"UGX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/products/{{productId}}",
+            "description": "Full product payload is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"{{categoryId}}\",\n  \"name\": \"Updated product\",\n  \"description\": \"Updated description\",\n  \"price_minor\": 1500,\n  \"currency\": \"UGX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/api/v1/categories",
+            "description": "Catalog service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/categories",
+            "description": "Catalog service; expected success: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example category\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Set stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/inventory/stock",
+            "description": "Inventory service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"on_hand\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get stock",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/inventory/stock/{{productId}}",
+            "description": "Inventory service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Reserve stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{inventoryUrl}}/api/v1/inventory/reservations",
+            "description": "Internal endpoint; call inventory directly.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Release reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{inventoryUrl}}/api/v1/inventory/reservations/{{reservationId}}/release",
+            "description": "Internal endpoint; call inventory directly."
+          },
+          "response": []
+        },
+        {
+          "name": "Commit reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{inventoryUrl}}/api/v1/inventory/reservations/{{reservationId}}/commit",
+            "description": "Internal endpoint; call inventory directly."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Order",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{orderIdempotencyKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/orders",
+            "description": "Order service; expected success: 202.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"phone\": \"{{phone}}\",\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/orders/{{orderId}}",
+            "description": "Order service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Upsert product replica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{orderUrl}}/internal/v1/replica/products",
+            "description": "Internal endpoint; call order directly.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"name\": \"Example product\",\n  \"price_minor\": 1000,\n  \"currency\": \"UGX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Create payment intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{paymentIdempotencyKey}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{paymentUrl}}/api/v1/payments/intents",
+            "description": "Payment is not routed by the gateway.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"amount_minor\": 1000,\n  \"currency\": \"UGX\",\n  \"phone\": \"{{phone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get payment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{paymentUrl}}/api/v1/payments/{{paymentId}}",
+            "description": "Payment service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Refund payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{internalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{paymentUrl}}/api/v1/payments/{id}/refund",
+            "description": "Currently returns 503 while refunds are unsupported."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cart (guest)",
+      "item": [
+        {
+          "name": "Get cart (guest)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Guest-ID",
+                "value": "{{guestId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart",
+            "description": "Cart service; expected success: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Add item (guest)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Guest-ID",
+                "value": "{{guestId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items",
+            "description": "Cart service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set item quantity (guest)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Guest-ID",
+                "value": "{{guestId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items/{{cartItemId}}",
+            "description": "Cart service; expected success: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove item (guest)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Guest-ID",
+                "value": "{{guestId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart/items/{{cartItemId}}",
+            "description": "Cart service; expected success: 204."
+          },
+          "response": []
+        },
+        {
+          "name": "Clear cart (guest)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Guest-ID",
+                "value": "{{guestId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{gatewayUrl}}/api/v1/cart",
+            "description": "Cart service; expected success: 204."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Gateway",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayUrl}}/healthz",
+                "description": "Gateway service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayUrl}}/readyz",
+                "description": "Gateway service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Identity",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{identityUrl}}/healthz",
+                "description": "Identity service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{identityUrl}}/readyz",
+                "description": "Identity service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Cart",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{cartUrl}}/healthz",
+                "description": "Cart service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{cartUrl}}/readyz",
+                "description": "Cart service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{inventoryUrl}}/healthz",
+                "description": "Inventory service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{inventoryUrl}}/readyz",
+                "description": "Inventory service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Catalog",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{catalogUrl}}/healthz",
+                "description": "Catalog service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{catalogUrl}}/readyz",
+                "description": "Catalog service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Order",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{orderUrl}}/healthz",
+                "description": "Order service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{orderUrl}}/readyz",
+                "description": "Order service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Payment",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{paymentUrl}}/healthz",
+                "description": "Payment service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{paymentUrl}}/readyz",
+                "description": "Payment service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Notification",
+          "item": [
+            {
+              "name": "Liveness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notificationUrl}}/healthz",
+                "description": "Notification service; expected success: 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notificationUrl}}/readyz",
+                "description": "Notification service; expected success: 200."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://127.0.0.1:3000",
+      "type": "string"
+    },
+    {
+      "key": "identityUrl",
+      "value": "http://127.0.0.1:13001",
+      "type": "string"
+    },
+    {
+      "key": "cartUrl",
+      "value": "http://127.0.0.1:13002",
+      "type": "string"
+    },
+    {
+      "key": "inventoryUrl",
+      "value": "http://127.0.0.1:13003",
+      "type": "string"
+    },
+    {
+      "key": "catalogUrl",
+      "value": "http://127.0.0.1:13004",
+      "type": "string"
+    },
+    {
+      "key": "orderUrl",
+      "value": "http://127.0.0.1:13005",
+      "type": "string"
+    },
+    {
+      "key": "paymentUrl",
+      "value": "http://127.0.0.1:13006",
+      "type": "string"
+    },
+    {
+      "key": "notificationUrl",
+      "value": "http://127.0.0.1:13007",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "internalToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "customer@example.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "change-this-password",
+      "type": "string"
+    },
+    {
+      "key": "phone",
+      "value": "256700000000",
+      "type": "string"
+    },
+    {
+      "key": "guestId",
+      "value": "11111111-1111-4111-8111-111111111111",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "cartItemId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "reservationId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "paymentId",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "cursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "searchName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderIdempotencyKey",
+      "value": "order-example-001",
+      "type": "string"
+    },
+    {
+      "key": "paymentIdempotencyKey",
+      "value": "payment-example-001",
+      "type": "string"
+    }
+  ]
+}
