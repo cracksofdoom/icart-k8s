@@ -62,7 +62,7 @@ func main() {
 		}
 		return
 	}
-	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-notification-v1"), kgo.ConsumeTopics("order.order.confirmed", "order.order.cancelled", "payment.payment.failed"), kgo.DisableAutoCommit())
+	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-notification-v1"), kgo.ConsumeTopics("order-order-confirmed", "order-order-cancelled", "payment-payment-failed", "order.order.confirmed", "order.order.cancelled", "payment.payment.failed"), kgo.DisableAutoCommit())
 	if err != nil {
 		logger.Error("kafka setup failed", "error", err)
 		os.Exit(1)
@@ -125,7 +125,7 @@ func consume(ctx context.Context, client *kgo.Client, pool *pgxpool.Pool, logger
 			}
 			if err != nil {
 				for ctx.Err() == nil {
-					result := client.ProduceSync(ctx, &kgo.Record{Topic: "notification.delivery.dead", Key: record.Key, Value: record.Value})
+					result := client.ProduceSync(ctx, &kgo.Record{Topic: "notification-delivery-dead", Key: record.Key, Value: record.Value})
 					if publishErr := result.FirstErr(); publishErr == nil {
 						break
 					} else {

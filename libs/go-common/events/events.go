@@ -63,7 +63,7 @@ func Topic(eventType string) (string, error) {
 	if len(parts) != 4 || parts[3] != "v1" {
 		return "", errors.New("invalid event type")
 	}
-	return strings.Join(parts[:3], "."), nil
+	return strings.NewReplacer(".", "-", "_", "-").Replace(strings.Join(parts[:3], ".")), nil
 }
 
 func RunRelay(ctx context.Context, pool *pgxpool.Pool, bus EventBus, logger *slog.Logger) {

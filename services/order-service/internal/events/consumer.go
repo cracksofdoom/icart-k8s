@@ -27,7 +27,7 @@ type catalogEvent struct {
 }
 
 func ConsumeCatalog(ctx context.Context, pool *pgxpool.Pool, brokers string, logger *slog.Logger) {
-	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-order-catalog-v1"), kgo.ConsumeTopics("catalog.product.created", "catalog.product.updated"), kgo.DisableAutoCommit())
+	client, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumerGroup("icart-order-catalog-v1"), kgo.ConsumeTopics("catalog-product-created", "catalog-product-updated", "catalog.product.created", "catalog.product.updated"), kgo.DisableAutoCommit())
 	if err != nil {
 		logger.Error("catalog consumer setup failed", "error", err)
 		return
