@@ -1,0 +1,9 @@
+[package]
+name = "catalog-service-domain"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+uuid = { version = "=1.18.1", features = ["serde", "v7"] }

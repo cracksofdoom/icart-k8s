@@ -1,0 +1,3 @@
+# API
+
+See [API-CONTRACT.md](../API-CONTRACT.md).
