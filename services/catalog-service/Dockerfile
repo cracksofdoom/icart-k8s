@@ -1,20 +1,16 @@
-FROM golang:1.26.0-bookworm AS builder
+FROM rust:1.99.1-bookworm AS builder
+RUN apt-get update && apt-get install --no-install-recommends -y cmake && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY libs/go-common/go.mod libs/go-common/go.mod
-COPY services/catalog-service/go.mod services/catalog-service/go.mod
-COPY services/catalog-service/go.sum services/catalog-service/go.sum
-WORKDIR /app/services/catalog-service
-COPY services/catalog-service/vendor /app/services/catalog-service/vendor
-COPY libs/go-common /app/libs/go-common
+COPY libs/rust-common /app/libs/rust-common
 COPY services/catalog-service /app/services/catalog-service
-RUN CGO_ENABLED=0 GOOS=linux GOWORK=off go build -mod=vendor -trimpath -ldflags='-s -w' -o /out/catalog-service ./cmd/server
+WORKDIR /app/services/catalog-service
+RUN cargo build --release --locked
 
-FROM scratch
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=builder /out/catalog-service /app/catalog-service
+FROM debian:12.15-slim
+RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/services/catalog-service/target/release/catalog-service /app/catalog-service
 COPY --from=builder /app/services/catalog-service/migrations /app/migrations
 WORKDIR /app
 USER 65532:65532
 EXPOSE 3004
 ENTRYPOINT ["/app/catalog-service"]
-

@@ -15,3 +15,5 @@ Configuration: `DATABASE_URL`, `REDIS_ADDR`, `JWT_SECRET`, `KAFKA_BROKERS`, opti
 
 Product writes insert `catalog.product.created.v1` or `catalog.product.updated.v1` into the transactional outbox. A background relay publishes them to Kafka. Order consumes these events to update its product replica.
 
+
+The Rust service uses a pure domain crate and separate category, product, health, HTTP, migration, and outbox modules. Run `cargo test --locked --workspace` for tests.

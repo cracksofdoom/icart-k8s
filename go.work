@@ -2,9 +2,5 @@ go 1.26.0
 
 use (
     ./libs/go-common
-    ./services/api-gateway
-    ./services/catalog-service
-    ./services/order-service
-    ./services/notification-service
 )
 

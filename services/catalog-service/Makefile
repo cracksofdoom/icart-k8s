@@ -1,18 +1,17 @@
 SHELL := /bin/sh
 .SHELLFLAGS := -eu -c
 .PHONY: run test lint build migrate-up migrate-down
-
 run:
-	@go run ./cmd/server
+	@cargo run
 test:
-	@go test ./...
+	@cargo test --locked --workspace
 lint:
-	@go vet ./...
+	@cargo fmt --all --check
+	@cargo clippy --workspace --all-targets -- -D warnings
 build:
-	@go build ./cmd/server
+	@cargo build --release --locked
 migrate-up:
-	@go run ./cmd/server --migrate
+	@cargo run -- --migrate
 migrate-down:
 	@echo 'Migrations are forward-only.' >&2
 	@exit 2
-

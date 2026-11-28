@@ -1,20 +1,17 @@
-FROM golang:1.26.0-bookworm AS builder
-WORKDIR /app
-COPY libs/go-common/go.mod libs/go-common/go.mod
-COPY services/order-service/go.mod services/order-service/go.mod
-COPY services/order-service/go.sum services/order-service/go.sum
+FROM rust:1.99.1-bookworm AS builder
+RUN apt-get update && apt-get install --no-install-recommends -y cmake && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/services/order-service
-COPY services/order-service/vendor /app/services/order-service/vendor
-COPY libs/go-common /app/libs/go-common
-COPY services/order-service /app/services/order-service
-RUN CGO_ENABLED=0 GOOS=linux GOWORK=off go build -mod=vendor -trimpath -ldflags='-s -w' -o /out/order-service ./cmd/server
+COPY services/order-service/Cargo.toml services/order-service/Cargo.lock ./
+COPY services/order-service/crates ./crates
+COPY services/order-service/src ./src
+COPY services/order-service/migrations ./migrations
+RUN cargo build --release --locked
 
-FROM scratch
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=builder /out/order-service /app/order-service
+FROM debian:12.15-slim
+RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/services/order-service/target/release/order-service /app/order-service
 COPY --from=builder /app/services/order-service/migrations /app/migrations
 WORKDIR /app
 USER 65532:65532
 EXPOSE 3005
 ENTRYPOINT ["/app/order-service"]
-

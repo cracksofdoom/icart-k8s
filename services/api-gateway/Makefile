@@ -1,19 +1,16 @@
 SHELL := /bin/sh
 .SHELLFLAGS := -eu -c
-.PHONY: run test lint build migrate-up migrate-down
-
+.PHONY: run test lint deny build migrate-up migrate-down
 run:
-	@go run ./cmd/server
-
+	@cargo run
 test:
-	@go test ./...
-
+	@cargo test --workspace --locked
 lint:
-	@go vet ./...
-
+	@cargo fmt --all --check
+	@cargo clippy --workspace --all-targets -- -D warnings
+deny:
+	@cargo deny check
 build:
-	@go build ./cmd/server
-
+	@cargo build --release --locked
 migrate-up migrate-down:
 	@echo 'Gateway has no database or migrations.'
-

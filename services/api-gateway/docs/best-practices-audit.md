@@ -10,4 +10,3 @@
 | Structured JSON logs | Pass |
 | OpenAPI contract test | Pending |
 | Prometheus metrics and tracing | Pending |
-
