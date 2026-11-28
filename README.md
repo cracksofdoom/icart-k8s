@@ -1,30 +1,55 @@
 # iCart microservices
 
-The platform has eight Rust services: identity, catalog, cart, inventory, order, payment, notification, and the API gateway. The inventory and payment outboxes use a Rust relay sidecar. `libs/rust-common` is the only shared library. PostgreSQL holds service data, Redis holds carts and cache entries, and Kafka carries domain events. See [the architecture prompt](ECOMMERCE%20MICROSERVICES%20PROMPT.md) for the intended full platform scope.
+iCart is an ecommerce platform with eight Rust services: identity, catalog, cart, inventory, order, payment, notification, and the API gateway. PostgreSQL stores service data, Redis supports carts and catalog caching, and Kafka carries domain events. Inventory and payment publish events through a Rust outbox relay sidecar. The only shared library is [`libs/rust-common`](libs/rust-common).
 
-## Local development
+## Repository layout
 
-Requires Docker Compose v2, Make, and Python 3. Run:
+| Path | Purpose |
+| --- | --- |
+| [`services/`](services/) | The eight services and the `outbox-relay` sidecar, each with its own Cargo project and Dockerfile |
+| [`libs/rust-common/`](libs/rust-common/) | Shared Rust HTTP, error, and event types |
+| [`contracts/events/`](contracts/events/) | Versioned event schemas and Kafka topic names |
+| [`deploy/k8s/`](deploy/k8s/) | Kubernetes base manifests and dev/prod overlays |
+| [`scripts/`](scripts/) | Local setup, seeding, topic creation, and verification |
+
+Catalog publishes product events that order consumes to maintain a local product replica. Order owns the checkout saga. Catalog and order relay their own transactional outboxes; inventory and payment use the `outbox-relay` sidecar.
+
+## Run locally
+
+You need Docker Compose v2, Make, and Python 3. To build and test Rust code outside Docker, install the Rust 1.99.1 toolchain with Cargo, rustfmt, and Clippy.
 
 ```sh
 make setup
 make up
 make ps
 make seed
+```
+
+`make setup` creates a gitignored `.env` with local credentials. `make up` builds the images, runs database migrations, waits for service health checks, and creates Kafka topics. The gateway listens at `http://localhost:3000`. `make seed` creates a local admin and sample products, then writes credentials to gitignored `.seed.local.json`.
+
+Use `make logs s=order-service`, `make psql s=order`, or `make redis-cli` to inspect the running stack. `make down` stops containers and preserves data. **`make clean` removes local volumes and data.**
+
+## Verify changes
+
+```sh
+make build
+make test
+make lint
+```
+
+`make build` and `make test` cover every Rust service and the relay. `make lint` runs rustfmt checks and Clippy with warnings denied. To work on one service, use `make build-svc s=catalog-service` or run Cargo from its directory. `make test-contracts` validates stored outbox events against the 14 versioned JSON Schemas in `contracts/events`; it requires the Compose stack. CI runs lint and tests on pull requests. Pushes to `main` also build the Compose stack, seed it, check event contracts, and scan images.
+
+An end-to-end checkout starts a real MarzPay collection. After configuring `MARZPAY_API_KEY` and `MARZPAY_API_SECRET` in `.env`, provide a test phone and a unique email:
+
+```sh
 ICART_TEST_PHONE=+256781230949 ICART_TEST_EMAIL=buyer@example.com make test-e2e
 ```
 
-`make setup` creates a private `.env` with local credentials. `make up` builds the services, starts migrations, waits for health checks, and creates Kafka topics. The gateway listens at `http://localhost:3000`. `make seed` creates a local admin and sample products, then stores its credentials in gitignored `.seed.local.json`. `make test-e2e` initiates a real collection and requires MarzPay credentials, a test phone, and a unique test email. `make down` preserves data; `make clean` removes local volumes and data.
-
-Use `make logs s=order-service`, `make psql s=order`, and `make redis-cli` for inspection. `make topics` safely creates missing Kafka topics. Topic names use hyphens; event types in payloads and schemas retain their dotted names. The order catalog consumer still accepts former dotted catalog topics. `make build`, `make test`, and `make lint` check the local service code.
-
-`make test-contracts` checks stored outbox events against the required fields, types, formats and constraints in the 14 versioned JSON Schemas in `contracts/events`. CI runs lint and tests on pull requests; pushes to `main` also build the Compose stack, check contracts, and report image findings from Trivy. Live checkout is run manually with provider credentials.
-
 ## Kubernetes
 
-`deploy/k8s/base` contains application resources; `deploy/k8s/infra` contains local PostgreSQL, Redis, and Kafka. The dev overlay includes local infrastructure. The prod overlay expects managed equivalents exposed with the DNS names `postgres`, `redis`, and `kafka`, plus a real image registry in its image transforms. Update those values before deploying production.
+`deploy/k8s/base` contains application resources. The dev overlay includes local PostgreSQL, Redis, and Kafka; the prod overlay expects managed services reachable as `postgres`, `redis`, and `kafka`, plus a configured image registry.
 
-Run `make k8s-validate` or `make k8s-validate K8S_ENV=prod` without a cluster. For a local kind cluster, install kind and run:
+Validate an overlay without a cluster with `make k8s-validate` or `make k8s-validate K8S_ENV=prod`. For a local kind cluster, install kind and kubectl, then run:
 
 ```sh
 make k8s-dev-up
@@ -36,8 +61,8 @@ make k8s-status
 make k8s-smoke
 ```
 
-The root Makefile also provides context, diff, pod, service, event, HPA, PDB, job, log, describe, rollout, restart, scale, port forward, secret, and delete targets. Set `K8S_CONTEXT`, `K8S_ENV`, `K8S_NAMESPACE`, and `K8S_SERVICE` as needed. Kubernetes operations target the named context explicitly. The dev overlay was deployed to the local `kind-icart` cluster, and `make k8s-smoke` passed confirmed and cancelled checkout through its gateway. The dev setup installs Metrics Server for HPA CPU readings. The production overlay has only been rendered offline.
+The Kubernetes targets use `K8S_CONTEXT`, `K8S_ENV`, `K8S_NAMESPACE`, and `K8S_SERVICE` to select where they operate. See [`deploy/k8s/README.md`](deploy/k8s/README.md) for the remaining commands.
 
 ## Current limits
 
-The order replica consumes catalog product events, and local seeding waits for each replica update before checkout. Catalog and order relay their transactional outboxes directly; inventory and payment use the shared outbox relay container. Payments use MarzPay mobile money collections, and notifications send through SMTP and EgoSMS with a dead letter topic. Provider credentials are configured through the environment. The production overlay needs managed service configuration and an image registry before production deployment.
+Payment collection depends on MarzPay credentials. Notifications use SMTP and EgoSMS and have a dead letter topic. The production Kubernetes overlay still needs managed service configuration and a real image registry before deployment.
