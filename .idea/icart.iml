@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="EMPTY_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/libs/rust-common/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/api-gateway/crates/api-gateway-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/api-gateway/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/cart-service/crates/cart-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/cart-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/catalog-service/crates/catalog-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/catalog-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/identity-service/crates/identity-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/identity-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/inventory-service/crates/inventory-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/inventory-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/notification-service/crates/notification-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/notification-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/order-service/crates/order-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/order-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/outbox-relay/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/payment-service/crates/payment-service-domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/payment-service/src" isTestSource="false" />
+      <excludeFolder url="file://$MODULE_DIR$/libs/rust-common/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/api-gateway/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/cart-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/catalog-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/identity-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/inventory-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/notification-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/order-service/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/outbox-relay/target" />
+      <excludeFolder url="file://$MODULE_DIR$/services/payment-service/target" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>
